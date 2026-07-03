@@ -1,0 +1,2825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Site Ledger — Stock &amp; Order Register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F3E8;
+    --paper-line:#D8D0B8;
+    --margin-red:#B54A3F;
+    --ink:#1F3A5F;
+    --ink-soft:#3C5678;
+    --charcoal:#2B2B26;
+    --amber:#C9861F;
+    --amber-soft:#F0DDB3;
+    --alert:#B54A3F;
+    --alert-soft:#F3DAD3;
+    --ok:#3E6B4F;
+    --ok-soft:#DCE8D9;
+    --white:#FFFDF7;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#EDE6D3;
+    font-family:'IBM Plex Sans',sans-serif;
+    color:var(--charcoal);
+    min-height:100vh;
+    padding:24px 12px 60px;
+  }
+  .book{
+    max-width:1000px;
+    margin:0 auto;
+    background:var(--paper);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 33px,
+      var(--paper-line) 34px
+    );
+    border:1px solid #cabf9d;
+    box-shadow:0 12px 40px rgba(0,0,0,0.18), 0 2px 0 #cabf9d;
+    position:relative;
+    padding-left:64px;
+    border-radius:2px;
+  }
+  .book::before{
+    content:"";
+    position:absolute;
+    left:46px; top:0; bottom:0;
+    width:1.5px;
+    background:var(--margin-red);
+    opacity:0.55;
+  }
+  header.cover{
+    padding:34px 28px 18px 6px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--ink);
+  }
+  header.cover .title-block .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  header.cover .title-block h1{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    font-size:26px;
+    margin:4px 0 2px;
+    color:var(--ink);
+    letter-spacing:-0.01em;
+  }
+  header.cover .title-block .sub{
+    font-size:13px;
+    color:#6b6a5f;
+  }
+  header.cover .datebox{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    border:1px solid #b9ae8a;
+    background:var(--white);
+    padding:6px 10px;
+    text-align:right;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+
+  nav.tabs{
+    display:flex;
+    gap:2px;
+    padding:0 20px 0 6px;
+    margin-top:0;
+    border-bottom:2px solid var(--ink);
+    flex-wrap:wrap;
+  }
+  nav.tabs button{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:.03em;
+    background:transparent;
+    border:none;
+    border-bottom:3px solid transparent;
+    padding:12px 14px 10px;
+    cursor:pointer;
+    color:#7a7869;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    transition:color .15s;
+  }
+  nav.tabs button .num{
+    font-size:10px;
+    background:var(--ink);
+    color:var(--paper);
+    width:18px;height:18px;
+    display:inline-flex;align-items:center;justify-content:center;
+    border-radius:2px;
+  }
+  nav.tabs button.active{
+    color:var(--ink);
+    border-bottom-color:var(--amber);
+  }
+  nav.tabs button.active .num{background:var(--amber);color:var(--charcoal);}
+  nav.tabs button:hover:not(.active){color:var(--ink-soft);}
+
+  .stock-menu-wrap{position:relative;}
+  .stock-dropdown{
+    position:absolute; top:100%; left:0; margin-top:2px;
+    background:var(--white); border:1px solid #d9d0b3; border-radius:4px;
+    box-shadow:0 8px 22px rgba(0,0,0,0.16);
+    display:none; flex-direction:column; min-width:180px; z-index:40; overflow:hidden;
+  }
+  .stock-dropdown.show{display:flex;}
+  .stock-dropdown button{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:left;
+    padding:11px 14px; border:none; border-bottom:1px solid #ece5cf; background:none;
+    cursor:pointer; color:var(--charcoal);
+  }
+  .stock-dropdown button:last-child{border-bottom:none;}
+  .stock-dropdown button:hover{background:var(--amber-soft);}
+  .stock-dropdown button.active{color:var(--ink); font-weight:700; background:var(--amber-soft);}
+
+  main{padding:22px 26px 40px 6px;}
+  .panel{display:none;}
+  .panel.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  h2.panel-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:15px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink);
+    margin:0 0 4px;
+  }
+  p.panel-desc{
+    font-size:12.5px;
+    color:#7a7869;
+    margin:0 0 18px;
+    max-width:60ch;
+  }
+
+  .card{
+    background:var(--white);
+    border:1px solid #d9d0b3;
+    border-radius:3px;
+    padding:16px;
+    margin-bottom:18px;
+  }
+  .card h3{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+    margin:0 0 12px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card h3::after{content:"";flex:1;height:1px;background:#e3dcc4;}
+
+  .grid{display:grid; gap:10px;}
+  .grid.cols-4{grid-template-columns:repeat(4,1fr);}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr);}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr);}
+  @media (max-width:720px){
+    .grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr;}
+    header.cover{flex-direction:column; align-items:flex-start; gap:10px;}
+  }
+
+  label{
+    font-size:11px;
+    font-weight:600;
+    color:var(--ink-soft);
+    display:block;
+    margin-bottom:4px;
+    font-family:'IBM Plex Mono',monospace;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  input[type=text],input[type=number],select,textarea{
+    width:100%;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:13.5px;
+    padding:8px 9px;
+    border:1px solid #c7bd9d;
+    border-radius:2px;
+    background:#FFFEFA;
+    color:var(--charcoal);
+  }
+  textarea{resize:vertical; min-height:56px;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--amber); outline-offset:1px; border-color:var(--amber);}
+
+  .btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.02em;
+    padding:9px 16px;
+    border-radius:2px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper);
+    cursor:pointer;
+    transition:transform .1s, background .15s;
+  }
+  .btn:hover{background:var(--ink-soft);}
+  .btn:active{transform:translateY(1px);}
+  .btn.secondary{background:transparent; color:var(--ink); border-color:#c7bd9d;}
+  .btn.secondary:hover{border-color:var(--ink);}
+  .btn.secondary.active{background:var(--ink); color:var(--paper);}
+  .btn.warn{background:var(--alert); border-color:var(--alert);}
+  .btn.ok{background:var(--ok); border-color:var(--ok);}
+  .btn.small{padding:5px 10px; font-size:11px;}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th{
+    font-family:'IBM Plex Mono',monospace;
+    text-align:left;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--ink-soft);
+    padding:8px 8px;
+    border-bottom:2px solid var(--ink);
+    white-space:nowrap;
+  }
+  td{padding:9px 8px; border-bottom:1px solid #e3dcc4; vertical-align:top;}
+  tr.low td{background:var(--alert-soft);}
+  tr:hover td{background:#FBF7EC;}
+  tr.low:hover td{background:#f0cdc4;}
+
+  .pill{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:20px;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+    display:inline-block;
+  }
+  .pill.ok{background:var(--ok-soft); color:var(--ok);}
+  .pill.low{background:var(--alert-soft); color:var(--alert);}
+  .pill.pending{background:#EFE3C7; color:#8a6a1c;}
+  .pill.progress{background:#DCE7F2; color:var(--ink);}
+  .pill.done{background:var(--ok-soft); color:var(--ok);}
+
+  .empty{
+    text-align:center;
+    padding:30px 10px;
+    color:#a39d84;
+    font-size:12.5px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .checklist-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 4px;
+    border-bottom:1px dashed #d9d0b3;
+    font-size:13px;
+  }
+  .checklist-item input[type=checkbox]{width:16px;height:16px; accent-color:var(--ink);}
+  .checklist-item .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:#8a8570;
+    background:#EEE7D2;
+    padding:2px 6px;
+    border-radius:2px;
+  }
+  .checklist-item.checked span.label{text-decoration:line-through; color:#a39d84;}
+
+  .order-card{
+    border:1px solid #d9d0b3;
+    border-left:4px solid var(--ink);
+    border-radius:3px;
+    background:var(--white);
+    padding:14px 16px;
+    margin-bottom:12px;
+  }
+  .order-card.status-pending{border-left-color:#c99a2f;}
+  .order-card.status-progress{border-left-color:var(--ink);}
+  .order-card.status-done{border-left-color:var(--ok);}
+  .order-card .row1{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;}
+  .order-card .name{font-weight:600; font-size:14.5px; color:var(--ink);}
+  .order-card .loc{font-size:12px; color:#7a7869; margin-top:2px;}
+  .order-card .meta{font-size:12px; color:var(--charcoal); margin-top:8px; line-height:1.7;}
+  .order-card .meta b{color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase; margin-right:4px;}
+  .order-card .log{margin-top:10px; padding-top:10px; border-top:1px dashed #d9d0b3;}
+  .order-card .log-entry{font-size:12px; margin-bottom:6px; padding-left:10px; border-left:2px solid var(--amber-soft);}
+  .order-card .log-entry .date{font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8a8570;}
+  .addlog{display:flex; gap:8px; margin-top:8px;}
+  .addlog input{flex:1;}
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:var(--paper);
+    font-family:'IBM Plex Mono',monospace; font-size:12px;
+    padding:10px 18px; border-radius:3px;
+    box-shadow:0 6px 20px rgba(0,0,0,.25);
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+    z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+
+  .filter-bar{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
+  #adj-results{margin-top:8px;}
+  #adj-results .adj-result{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:9px 10px; border:1px solid #d9d0b3; border-top:none; cursor:pointer; font-size:13px;
+    background:var(--white);
+  }
+  #adj-results .adj-result:first-child{border-top:1px solid #d9d0b3; border-radius:3px 3px 0 0;}
+  #adj-results .adj-result:last-child{border-radius:0 0 3px 3px;}
+  #adj-results .adj-result:hover{background:var(--amber-soft);}
+  #adj-results .adj-result .arname{font-weight:600; color:var(--ink);}
+  #adj-results .adj-result .arqty{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:#7a7869; white-space:nowrap;}
+  .adj-picked{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:10px 12px; border:1px solid var(--ink); border-radius:3px; background:var(--white);
+  }
+  .adj-picked .apname{font-weight:600; color:var(--ink); font-size:14px;}
+  .adj-picked .apqty{font-family:'IBM Plex Mono',monospace; font-size:12px; color:#7a7869;}
+  .filter-bar button{
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    padding:6px 12px; border-radius:20px; border:1px solid #c7bd9d;
+    background:var(--white); cursor:pointer; color:var(--charcoal);
+  }
+  .filter-bar button.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+
+  .actions-inline{display:flex; gap:6px; align-items:center;}
+  .qty-form{display:flex; gap:6px; align-items:center;}
+  .qty-form input{width:60px;}
+
+  ::selection{background:var(--amber-soft);}
+
+  /* ---- Dispatch checklist (panel 2) ---- */
+  .dc-meter-card{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--ink); border-color:var(--ink);
+  }
+  .dc-brand{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:#8FA3B8;
+  }
+  .dc-readout{
+    font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:700;
+    background:#0D1620; padding:5px 12px; border-radius:3px; border:1px solid #2A3B4D;
+    color:#F2C572; text-shadow:0 0 6px rgba(242,197,114,0.35);
+  }
+  .dc-readout .total{color:#6B8199;}
+
+  .dc-tabs{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
+  .dc-tabs .tab{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 11px;
+    background:var(--white); border:1px solid #d9d0b3; border-radius:3px; cursor:pointer;
+    color:#7a7869; line-height:1.3; text-align:left;
+  }
+  .dc-tabs .tab b{display:block; color:var(--ink); font-size:12.5px;}
+  .dc-tabs .tab.active{background:var(--ink); border-color:var(--ink); color:var(--amber-soft);}
+  .dc-tabs .tab.active b{color:#fff;}
+
+  .dc-toolbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+  .dc-clamp-toggle{
+    display:flex; align-items:center; gap:10px; background:var(--amber-soft);
+    border:1px dashed var(--amber); border-radius:4px; padding:9px 13px; font-size:12.5px; flex:1; flex-wrap:wrap;
+  }
+  .dc-lbl{font-weight:600; color:#7A4E10; font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase;}
+  .dc-seg{display:flex; border:1px solid var(--amber); border-radius:3px; overflow:hidden;}
+  .dc-seg button{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; border:none; background:#fff;
+    padding:7px 11px; cursor:pointer; color:#7A4E10;
+  }
+  .dc-seg button.on{background:var(--amber); color:#fff; font-weight:600;}
+
+  .dc-category{margin-bottom:20px;}
+  .dc-category-head{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-soft); border-bottom:1px solid #d9d0b3; padding-bottom:6px; margin-bottom:6px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+  }
+  .dc-category-head .cat-name{flex:1;}
+  .dc-icon-btn{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid #d9d0b3; background:#fff;
+    border-radius:3px; width:25px; height:25px; line-height:1; cursor:pointer; color:var(--ink-soft);
+    flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; padding:0;
+  }
+  .dc-icon-btn.del{color:var(--alert); border-color:var(--alert);}
+  .dc-icon-btn.ok{color:var(--ok); border-color:var(--ok);}
+
+  .dc-item{display:flex; align-items:center; gap:11px; padding:9px 4px; border-bottom:1px solid #ece5cf; flex-wrap:wrap;}
+  .dc-item:last-child{border-bottom:none;}
+  .dc-item.checked .dc-name{color:var(--ink-soft); text-decoration:line-through; text-decoration-color:var(--ok);}
+  .dc-item input[type=checkbox]{width:18px; height:18px; accent-color:var(--ok); flex-shrink:0; cursor:pointer;}
+  .dc-name{flex:1; font-size:13.5px; min-width:110px;}
+  .dc-qty{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; background:var(--amber-soft);
+    padding:3px 8px; border-radius:3px; color:var(--charcoal); white-space:nowrap;
+  }
+  .dc-stock-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; padding:3px 8px; border-radius:10px;
+    background:var(--ok-soft); color:var(--ok); white-space:nowrap;
+  }
+  .dc-stock-badge.low{background:var(--alert-soft); color:var(--alert);}
+  .dc-brand-select{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .dc-brand-select select, .dc-brand-select input[type=text]{
+    font-family:'IBM Plex Sans',sans-serif; font-size:12.5px; padding:5px 7px;
+    border:1px solid #c7bd9d; border-radius:3px; background:#FFFEFA;
+  }
+  .dc-brand-select input[type=text]{width:140px;}
+  .dc-master-qty-input{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; padding:5px 8px; width:120px;
+    border:1px solid #c7bd9d; border-radius:3px; background:#FFFEFA;
+  }
+  .dc-item-edit-controls{display:flex; gap:6px; flex-shrink:0;}
+
+  .dc-edit-row-inputs{display:flex; gap:8px; flex:1; align-items:center; flex-wrap:wrap;}
+  .dc-edit-row-inputs input[type=text]{
+    font-family:'IBM Plex Sans',sans-serif; font-size:13px; padding:6px 8px;
+    border:1px solid var(--ink-soft); border-radius:3px; background:#fff;
+  }
+  .dc-edit-row-inputs input.name-in{flex:2; min-width:120px;}
+  .dc-edit-row-inputs input.qty-in{flex:1; min-width:70px; font-family:'IBM Plex Mono',monospace;}
+
+  .dc-add-item-row{display:flex; align-items:center; padding:8px 4px 2px;}
+  .dc-add-item-btn{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; background:none;
+    border:1px dashed var(--ink-soft); color:var(--ink-soft); padding:6px 11px; border-radius:4px; cursor:pointer;
+  }
+
+  .dc-stamp{
+    display:none; margin-top:20px; border:3px solid var(--ok); color:var(--ok);
+    font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:18px; letter-spacing:3px;
+    text-align:center; padding:14px; border-radius:6px; transform:rotate(-1.5deg); text-transform:uppercase;
+  }
+  .dc-stamp.show{display:block;}
+
+  .dc-bottom-bar{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px;}
+  .dc-save-status{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); letter-spacing:.03em;}
+  .dc-save-status.flash{color:var(--ok);}
+  .dc-save-status.error{color:var(--alert);}
+
+  .dc-overlay{
+    position:fixed; inset:0; background:rgba(31,58,95,0.45); display:none;
+    align-items:flex-start; justify-content:center; z-index:60; padding:24px 14px; overflow-y:auto;
+  }
+  .dc-overlay.show{display:flex;}
+  .dc-overlay-panel{
+    background:var(--paper); border:2px solid var(--ink); border-radius:6px;
+    max-width:640px; width:100%; padding:20px; margin-top:20px;
+  }
+  .dc-overlay-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+  .dc-overlay-head h2{font-family:'IBM Plex Mono',monospace; font-size:16px; margin:0; color:var(--ink);}
+  .dc-overlay-close{
+    font-family:'IBM Plex Mono',monospace; background:none; border:1px solid #d9d0b3; border-radius:3px;
+    width:27px; height:27px; cursor:pointer; color:var(--ink-soft);
+  }
+  .dc-save-row{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
+  .dc-save-row input[type=text]{
+    flex:1; min-width:160px; font-family:'IBM Plex Sans',sans-serif; font-size:13.5px;
+    padding:9px 10px; border:1px solid var(--ink-soft); border-radius:4px;
+  }
+  .dc-backup-row{display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; border-top:1px solid #d9d0b3; padding-top:14px;}
+  .dc-backup-row input[type=file]{display:none;}
+  .dc-register-empty{color:var(--ink-soft); font-size:13px; padding:14px 4px; font-family:'IBM Plex Mono',monospace;}
+  .dc-register-entry{border:1px solid #d9d0b3; border-radius:5px; padding:12px; margin-bottom:10px; background:#fff;}
+  .dc-register-entry .re-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;}
+  .dc-register-entry .re-name{font-weight:600; font-size:14px; color:var(--ink);}
+  .dc-register-entry .re-meta{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-top:2px;}
+  .dc-re-status{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; padding:3px 8px; border-radius:3px;
+    white-space:nowrap; background:var(--amber-soft); color:var(--charcoal);
+  }
+  .dc-re-status.done{background:var(--ok-soft); color:var(--ok);}
+  .dc-re-actions{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;}
+  .dc-re-actions button{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; border-radius:3px; padding:6px 9px; cursor:pointer;
+    background:#fff; border:1px solid #d9d0b3; color:var(--ink-soft);
+  }
+  .dc-re-actions .view{border-color:var(--ink-soft); color:var(--ink-soft);}
+  .dc-re-actions .load{border-color:var(--ok); color:var(--ok);}
+  .dc-re-actions .pdf{border-color:var(--amber); color:#7A4E10;}
+  .dc-re-actions .del{border-color:var(--alert); color:var(--alert);}
+
+  .dc-view-detail-cat{margin-bottom:14px;}
+  .dc-view-detail-cat h3{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em;
+    color:var(--ink-soft); border-bottom:1px solid #d9d0b3; padding-bottom:4px; margin:0 0 6px;
+  }
+  .dc-view-detail-item{display:flex; justify-content:space-between; gap:10px; padding:5px 2px; font-size:13.5px;}
+  .dc-view-detail-item.checked-item{color:var(--ok);}
+  .dc-view-detail-item .vname{flex:1;}
+  .dc-view-footer-actions{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
+</style>
+</head>
+<body>
+
+<div class="book">
+  <header class="cover">
+    <div class="title-block">
+      <div class="eyebrow">Requirements Ledger · Rev. 1</div>
+      <h1>Stock &amp; Order Register</h1>
+      <div class="sub">Product master · install checklists · customer register · work progress</div>
+    </div>
+    <div class="datebox" id="datebox">Page No.: —<br>Date: —</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="checklist"><span class="num">01</span> Checklist</button>
+    <button class="tab-btn" id="dcRegisterBtn" type="button">📒 Dispatch Register</button>
+    <div class="stock-menu-wrap">
+      <button class="tab-btn" type="button">🧾 Order Details ▾</button>
+      <div class="stock-dropdown">
+        <button data-tab="register" type="button">Customer Registration</button>
+        <button data-tab="status" type="button">Order Status</button>
+      </div>
+    </div>
+    <div class="stock-menu-wrap">
+      <button class="tab-btn" type="button">📦 Stock ▾</button>
+      <div class="stock-dropdown">
+        <button data-tab="stock" type="button">Stock Master</button>
+        <button data-tab="adjust" type="button">Stock Adjustment</button>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ===================== PANEL 1: STOCK MASTER ===================== -->
+    <section class="panel" id="panel-stock">
+      <h2 class="panel-title">Stock Master / Product Master</h2>
+      <p class="panel-desc">Manage the product and component list — add new items, rename existing ones, and record new purchases. Sales, dispatches, and other stock changes are recorded on the Stock Adjustment tab.</p>
+
+      <div class="card">
+        <h3>Add product</h3>
+        <div class="grid cols-4">
+          <div>
+            <label>Product name</label>
+            <input type="text" id="p-name" placeholder="e.g. 5kW Inverter">
+          </div>
+          <div>
+            <label>Opening qty</label>
+            <input type="number" id="p-qty" value="0" min="0">
+          </div>
+          <div>
+            <label>Minimum stock</label>
+            <input type="number" id="p-min" value="0" min="0">
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn" onclick="addProduct()" style="width:100%;">+ Add product</button>
+          </div>
+        </div>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #d9d0b3;">
+          <button class="btn secondary" onclick="importChecklistComponents()">📥 Load all checklist components</button>
+          <span style="font-size:11.5px; color:#7a7869; margin-left:8px;">Pulls every part across all checklist variants into the product list (opening qty 0, skips ones already added).</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Products</h3>
+        <input type="text" id="stock-search" placeholder="Search products by name... (matches any letter/word)" oninput="renderStock()" style="margin-bottom:12px;">
+        <table>
+          <thead><tr><th>Product</th><th>Qty on hand</th><th>Min stock</th><th>Status</th><th>New purchase</th><th></th></tr></thead>
+          <tbody id="stock-table"></tbody>
+        </table>
+        <div class="empty" id="stock-empty" style="display:none;">No products yet — add your first product above.</div>
+      </div>
+
+      <div class="card">
+        <h3>Purchase log</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th></tr></thead>
+          <tbody id="movement-table"></tbody>
+        </table>
+        <div class="empty" id="movement-empty" style="display:none;">No purchases recorded yet.</div>
+      </div>
+    </section>
+
+    <!-- ===================== PANEL 1B: STOCK ADJUSTMENT ===================== -->
+    <section class="panel" id="panel-adjust">
+      <h2 class="panel-title">Stock Adjustment</h2>
+      <p class="panel-desc">Search a product, then record a sale/dispatch, correction, or damage against it. Every adjustment updates the qty on hand in Stock Master and is logged below.</p>
+
+      <div class="card">
+        <h3>Find product</h3>
+        <input type="text" id="adj-search" placeholder="Search by name... (matches any letter/word)" oninput="renderAdjustResults()" autocomplete="off">
+        <div id="adj-results"></div>
+      </div>
+
+      <div class="card">
+        <h3>Apply adjustment</h3>
+        <div id="adj-selected" class="dc-register-empty" style="padding:0 0 12px;">No product selected — search and pick one above.</div>
+        <div class="grid cols-4">
+          <div>
+            <label>Adjustment type</label>
+            <select id="adj-type">
+              <option value="Sale">Sale / Dispatch (−)</option>
+              <option value="Damage">Damaged / Lost (−)</option>
+              <option value="Correction+">Correction — add (+)</option>
+              <option value="Correction-">Correction — remove (−)</option>
+            </select>
+          </div>
+          <div>
+            <label>Quantity</label>
+            <input type="number" id="adj-qty" value="1" min="1">
+          </div>
+          <div>
+            <label>Note (optional)</label>
+            <input type="text" id="adj-note" placeholder="e.g. Order #245">
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn" style="width:100%;" onclick="submitAdjustment()">Apply adjustment</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Adjustment history</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th></tr></thead>
+          <tbody id="adjust-table"></tbody>
+        </table>
+        <div class="empty" id="adjust-empty" style="display:none;">No stock adjustments recorded yet.</div>
+      </div>
+    </section>
+
+    <!-- ===================== PANEL 2: CHECKLIST (Solar Dispatch Checklist) ===================== -->
+    <section class="panel active" id="panel-checklist">
+      <h2 class="panel-title">01 · Pre-Dispatch Checklist</h2>
+      <p class="panel-desc">Select a system variant, confirm the clamp set, then verify each component before dispatch. Toggle Edit Mode to add, rename, or remove items. Save named dispatches to the register below.</p>
+
+      <div class="card dc-meter-card">
+        <div class="dc-brand">Pre-Dispatch Inspection</div>
+        <div class="dc-readout" id="dcReadout">00 <span class="total">/ 00</span></div>
+      </div>
+
+      <div class="dc-tabs" id="dcTabs"></div>
+
+      <div class="dc-toolbar">
+        <div class="dc-clamp-toggle">
+          <span class="dc-lbl">Clamp set:</span>
+          <div class="dc-seg" id="dcClampSeg">
+            <button data-v="j" class="on">J-Clamp</button>
+            <button data-v="me">Mid + End Clamp</button>
+          </div>
+        </div>
+        <button class="btn secondary" onclick="dcSelectAll(true)">☑ Select all</button>
+        <button class="btn secondary" onclick="dcSelectAll(false)">☐ Clear all</button>
+        <button class="btn secondary" id="dcEditToggle">✎ Edit Mode</button>
+      </div>
+
+      <div id="dcChecklist"></div>
+      <button class="btn secondary" id="dcAddCatBtn" style="display:none; margin-top:4px;">+ Add Category</button>
+
+      <div class="dc-stamp" id="dcStamp">✓ Cleared for Dispatch</div>
+
+      <button class="btn ok" id="dcContinueBtn" style="width:100%; margin-top:18px; padding:13px; font-size:13px;" onclick="dcContinueToRegistration()">
+        Continue to Customer Registration →
+      </button>
+      <p style="font-size:11.5px; color:#7a7869; text-align:center; margin:6px 0 0;">Works whether every item is checked or some are still pending — saves this dispatch and carries the setup over.</p>
+
+      <div class="dc-bottom-bar">
+        <span class="dc-save-status" id="dcSaveStatus">All changes saved</span>
+        <button class="btn warn small" id="dcResetBtn">Reset all</button>
+      </div>
+    </section>
+
+    <!-- Dispatch Register overlay -->
+    <div class="dc-overlay" id="dcRegisterOverlay">
+      <div class="dc-overlay-panel">
+        <div class="dc-overlay-head">
+          <h2>📒 Dispatch Register</h2>
+          <button class="dc-overlay-close" id="dcRegisterCloseBtn">✕</button>
+        </div>
+        <div class="dc-save-row">
+          <input type="text" id="dcRegisterNameInput" placeholder="Name this dispatch (e.g. customer / site / order ID)">
+          <button class="btn small" id="dcRegisterSaveBtn">💾 Save current</button>
+        </div>
+        <div class="dc-backup-row">
+          <button class="btn secondary small" id="dcExportAllBtn">⬇ Export all (backup)</button>
+          <label class="btn secondary small" for="dcImportFileInput">⬆ Import backup
+            <input type="file" id="dcImportFileInput" accept="application/json">
+          </label>
+        </div>
+        <div id="dcRegisterList"></div>
+      </div>
+    </div>
+
+    <!-- Dispatch View overlay -->
+    <div class="dc-overlay" id="dcViewOverlay">
+      <div class="dc-overlay-panel">
+        <div class="dc-overlay-head">
+          <h2 id="dcViewTitle">Dispatch</h2>
+          <button class="dc-overlay-close" id="dcViewCloseBtn">✕</button>
+        </div>
+        <div id="dcViewMeta" class="dc-register-entry" style="background:var(--paper);"></div>
+        <div id="dcViewDetail"></div>
+        <div class="dc-view-footer-actions">
+          <button class="btn small ok" id="dcViewLoadBtn">↺ Load into checklist</button>
+          <button class="btn small" id="dcViewPdfBtn">⬇ PDF</button>
+          <button class="btn small secondary" id="dcViewJsonBtn">⬇ JSON file</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== PANEL 3: REGISTER ===================== -->
+    <section class="panel" id="panel-register">
+      <h2 class="panel-title">02 · Customer Register</h2>
+      <p class="panel-desc">Save each installation as a standalone entry: customer name, location, setup, and pending items. Pull the setup straight from a saved dispatch checklist so it stays in sync.</p>
+
+      <div class="card">
+        <h3 id="r-form-title">New register entry</h3>
+        <div>
+          <label>Sync setup from saved checklist (optional)</label>
+          <select id="r-sync-checklist" onchange="syncFromChecklist()">
+            <option value="">— none —</option>
+          </select>
+        </div>
+        <div class="grid cols-2" style="margin-top:10px;">
+          <div>
+            <label>Customer name</label>
+            <input type="text" id="r-name" placeholder="Customer name">
+          </div>
+          <div>
+            <label>Location</label>
+            <input type="text" id="r-location" placeholder="Site / address">
+          </div>
+        </div>
+        <div class="grid cols-4" style="margin-top:10px;">
+          <div>
+            <label>Setup wattage</label>
+            <select id="r-watt"><option value="3kW">3 kW</option><option value="5kW">5 kW</option></select>
+          </div>
+          <div>
+            <label>Phase</label>
+            <select id="r-phase"><option value="Single Phase">Single Phase</option><option value="Three Phase">Three Phase</option></select>
+          </div>
+          <div>
+            <label>Lightning cable</label>
+            <select id="r-cable"><option value="With LA Cable">With LA Cable</option><option value="Without LA Cable">Without LA Cable</option></select>
+          </div>
+          <div>
+            <label>Clamp version</label>
+            <select id="r-clamp"><option value="J-Clamp">J-Clamp</option><option value="Mid-End Clamp">Mid-End Clamp</option></select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Pending items</label>
+          <textarea id="r-pending" placeholder="e.g. earthing kit pending, meter pending..."></textarea>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn" id="r-save-btn" onclick="addRegisterEntry()">+ Save entry</button>
+          <button class="btn secondary" id="r-cancel-btn" onclick="cancelCustomerEdit()" style="display:none;">Cancel edit</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Register</h3>
+        <table>
+          <thead><tr><th>Customer</th><th>Location</th><th>Setup</th><th>Pending items</th><th>Status</th><th></th></tr></thead>
+          <tbody id="register-table"></tbody>
+        </table>
+        <div class="empty" id="register-empty" style="display:none;">No entries yet — save your first customer above.</div>
+      </div>
+    </section>
+
+    <!-- ===================== PANEL 4: STATUS ===================== -->
+    <section class="panel" id="panel-status">
+      <h2 class="panel-title">03 · Order Status / Work Progress</h2>
+      <p class="panel-desc">Track each order's progress with space to log additional updates over time.</p>
+
+      <div class="filter-bar" id="status-filter">
+        <button class="active" data-filter="all">All</button>
+        <button data-filter="Pending">Pending</button>
+        <button data-filter="In Progress">In Progress</button>
+        <button data-filter="Completed">Completed</button>
+      </div>
+
+      <div id="status-list"></div>
+      <div class="empty" id="status-empty" style="display:none;">No orders yet — add a customer entry in the Register tab first.</div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------------------------------------------------------------
+// Storage shim: makes this file work as a standalone site (e.g. on
+// Replit/GitHub Pages) by backing window.storage with localStorage.
+// Every save/load call in this app already goes through window.storage,
+// so nothing else needs to change.
+// ---------------------------------------------------------------
+window.storage = {
+  async get(key, shared){
+    const raw = localStorage.getItem(key);
+    if(raw === null) return null;
+    return { key, value: raw, shared: !!shared };
+  },
+  async set(key, value, shared){
+    localStorage.setItem(key, value);
+    return { key, value, shared: !!shared };
+  },
+  async delete(key, shared){
+    localStorage.removeItem(key);
+    return { key, deleted: true, shared: !!shared };
+  },
+  async list(prefix, shared){
+    const keys = Object.keys(localStorage).filter(k => !prefix || k.startsWith(prefix));
+    return { keys, prefix, shared: !!shared };
+  }
+};
+
+let products = [];
+let movements = [];
+let customers = [];
+let statusFilter = 'all';
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// ---------- persistence ----------
+async function loadAll(){
+  try{
+    const r = await window.storage.get('products', false);
+    products = r ? JSON.parse(r.value) : [];
+  }catch(e){ products = []; }
+  try{
+    const r = await window.storage.get('movements', false);
+    movements = r ? JSON.parse(r.value) : [];
+  }catch(e){ movements = []; }
+  try{
+    const r = await window.storage.get('customers', false);
+    customers = r ? JSON.parse(r.value) : [];
+  }catch(e){ customers = []; }
+  renderAll();
+  await dcLoadState();
+  populateSyncSelect();
+}
+async function saveProducts(){ try{ await window.storage.set('products', JSON.stringify(products), false); }catch(e){ showToast('Save failed'); } }
+async function saveMovements(){ try{ await window.storage.set('movements', JSON.stringify(movements), false); }catch(e){ showToast('Save failed'); } }
+async function saveCustomers(){ try{ await window.storage.set('customers', JSON.stringify(customers), false); }catch(e){ showToast('Save failed'); } }
+
+function renderAll(){
+  renderStock();
+  renderMovements();
+  renderAdjustments();
+  renderRegister();
+  renderStatus();
+}
+
+// ---------- TAB SWITCHING ----------
+function switchTab(tabName){
+  document.querySelectorAll('.tab-btn[data-tab]').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.stock-dropdown button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.stock-menu-wrap > .tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+
+  const panel = document.getElementById('panel-'+tabName);
+  if(panel) panel.classList.add('active');
+
+  const mainBtn = document.querySelector('.tab-btn[data-tab="'+tabName+'"]');
+  if(mainBtn) mainBtn.classList.add('active');
+
+  const dropBtn = document.querySelector('.stock-dropdown button[data-tab="'+tabName+'"]');
+  if(dropBtn){
+    dropBtn.classList.add('active');
+    const wrap = dropBtn.closest('.stock-menu-wrap');
+    if(wrap) wrap.querySelector('.tab-btn').classList.add('active');
+  }
+
+  document.querySelectorAll('.stock-dropdown').forEach(d=>d.classList.remove('show'));
+
+  // Keep the checklist's stock badges current with Stock Master whenever it's opened.
+  if(tabName === 'checklist' && typeof dcRender === 'function' && dcState && dcState.variants){
+    dcRender();
+  }
+}
+document.querySelectorAll('.tab-btn[data-tab]').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchTab(btn.dataset.tab));
+});
+document.querySelectorAll('.stock-dropdown button[data-tab]').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchTab(btn.dataset.tab));
+});
+document.querySelectorAll('.stock-menu-wrap').forEach(wrap=>{
+  const toggleBtn = wrap.querySelector(':scope > .tab-btn');
+  const dropdown = wrap.querySelector('.stock-dropdown');
+  toggleBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    document.querySelectorAll('.stock-dropdown').forEach(d=>{ if(d!==dropdown) d.classList.remove('show'); });
+    dropdown.classList.toggle('show');
+  });
+  dropdown.addEventListener('click', (e)=> e.stopPropagation());
+});
+document.addEventListener('click', ()=>{
+  document.querySelectorAll('.stock-dropdown').forEach(d=>d.classList.remove('show'));
+});
+
+// ---------- SEARCH HELPER ----------
+// Matches if the query is a substring anywhere in the name, OR a prefix of any
+// individual word in the name — so typing "a" finds "Aluminium Down Conductor",
+// typing "con" finds "...Conductor...", etc.
+function searchMatch(name, query){
+  if(!query) return true;
+  const q = query.trim().toLowerCase();
+  if(!q) return true;
+  const n = name.toLowerCase();
+  if(n.includes(q)) return true;
+  return n.split(/[\s\/\-,()]+/).some(w=>w.startsWith(q));
+}
+
+// ---------- PANEL 1: STOCK MASTER ----------
+let editingProductId = null;
+
+async function addProduct(){
+  const name = document.getElementById('p-name').value.trim();
+  const qty = parseInt(document.getElementById('p-qty').value) || 0;
+  const min = parseInt(document.getElementById('p-min').value) || 0;
+  if(!name){ showToast('Enter a product name'); return; }
+  products.push({id:uid(), name, qty, min});
+  document.getElementById('p-name').value='';
+  document.getElementById('p-qty').value=0;
+  document.getElementById('p-min').value=0;
+  await saveProducts();
+  renderStock();
+  showToast('Product added');
+}
+
+function renderStock(){
+  const tbody = document.getElementById('stock-table');
+  tbody.innerHTML='';
+  const searchEl = document.getElementById('stock-search');
+  const q = searchEl ? searchEl.value : '';
+  const list = q.trim() ? products.filter(p=>searchMatch(p.name, q)) : products;
+  const emptyEl = document.getElementById('stock-empty');
+  emptyEl.style.display = list.length ? 'none':'block';
+  emptyEl.textContent = (!list.length && products.length && q.trim())
+    ? `No products match "${q.trim()}".`
+    : 'No products yet — add your first product above.';
+
+  list.forEach(p=>{
+    const low = p.qty <= p.min;
+    const tr = document.createElement('tr');
+    if(low) tr.className='low';
+
+    if(editingProductId === p.id){
+      tr.innerHTML = `
+        <td colspan="2"><input type="text" id="edit-name-${p.id}" value="${escapeHtml(p.name)}"></td>
+        <td><input type="number" id="edit-min-${p.id}" value="${p.min}" min="0" style="width:70px;"></td>
+        <td colspan="3">
+          <button class="btn small ok" onclick="saveProductEdit('${p.id}')">✓ Save</button>
+          <button class="btn small secondary" onclick="cancelProductEdit()">✕ Cancel</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      return;
+    }
+
+    tr.innerHTML = `
+      <td><b>${escapeHtml(p.name)}</b></td>
+      <td>${p.qty}</td>
+      <td>${p.min}</td>
+      <td>${low ? '<span class="pill low">Low</span>' : '<span class="pill ok">OK</span>'}</td>
+      <td>
+        <div class="qty-form">
+          <input type="number" min="1" value="1" id="qf-${p.id}">
+          <button class="btn small ok" onclick="recordPurchase('${p.id}')">+ Purchase</button>
+        </div>
+      </td>
+      <td>
+        <button class="btn small secondary" onclick="startProductEdit('${p.id}')">✎ Edit</button>
+        <button class="btn small secondary" onclick="deleteProduct('${p.id}')">Remove</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function startProductEdit(id){
+  editingProductId = id;
+  renderStock();
+}
+function cancelProductEdit(){
+  editingProductId = null;
+  renderStock();
+}
+async function saveProductEdit(id){
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  const name = document.getElementById('edit-name-'+id).value.trim();
+  const min = parseInt(document.getElementById('edit-min-'+id).value) || 0;
+  if(!name){ showToast('Product name cannot be empty'); return; }
+  p.name = name;
+  p.min = min;
+  editingProductId = null;
+  await saveProducts();
+  renderStock();
+  showToast('Product updated');
+}
+
+async function recordPurchase(id){
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  const input = document.getElementById('qf-'+id);
+  const qty = parseInt(input.value) || 1;
+  p.qty += qty;
+  movements.unshift({id:uid(), productId:id, productName:p.name, type:'Purchase', qty, date: todayStr()});
+  await saveProducts();
+  await saveMovements();
+  renderStock();
+  renderMovements();
+  showToast('Purchase recorded');
+}
+
+async function deleteProduct(id){
+  products = products.filter(p=>p.id!==id);
+  if(editingProductId===id) editingProductId=null;
+  await saveProducts();
+  renderStock();
+}
+
+async function importChecklistComponents(){
+  // Pull every unique part name across every checklist variant/category,
+  // expanding the clamp choice into its real options.
+  const names = new Set();
+  Object.values(dcState.variants).forEach(v=>{
+    Object.values(v.data).forEach(items=>{
+      items.forEach(([name])=>{
+        if(name === 'CLAMP_CHOICE'){
+          names.add('J-Clamp');
+          names.add('Mid Clamp');
+          names.add('End Clamp');
+        } else {
+          names.add(name);
+        }
+      });
+    });
+  });
+
+  const existing = new Set(products.map(p=>p.name.trim().toLowerCase()));
+  let added = 0;
+  names.forEach(name=>{
+    if(!existing.has(name.trim().toLowerCase())){
+      products.push({id:uid(), name, qty:0, min:0});
+      existing.add(name.trim().toLowerCase());
+      added++;
+    }
+  });
+
+  if(added===0){ showToast('All checklist components are already in Product Master'); return; }
+  await saveProducts();
+  renderStock();
+  showToast(`Added ${added} component${added===1?'':'s'} to Product Master`);
+}
+
+function renderMovements(){
+  const tbody = document.getElementById('movement-table');
+  tbody.innerHTML='';
+  const purchases = movements.filter(m=>m.type==='Purchase');
+  document.getElementById('movement-empty').style.display = purchases.length ? 'none':'block';
+  purchases.slice(0,50).forEach(m=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${m.date}</td>
+      <td>${escapeHtml(m.productName)}</td>
+      <td><span class="pill ok">Purchase</span></td>
+      <td>${m.qty}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- PANEL 1B: STOCK ADJUSTMENT ----------
+let selectedAdjustProductId = null;
+
+function renderAdjustResults(){
+  const q = document.getElementById('adj-search').value;
+  const wrap = document.getElementById('adj-results');
+  wrap.innerHTML = '';
+  if(!q.trim()){ return; }
+  const matches = products.filter(p=>searchMatch(p.name, q)).slice(0,25);
+  if(!matches.length){
+    wrap.innerHTML = '<div class="dc-register-empty">No products match that search.</div>';
+    return;
+  }
+  matches.forEach(p=>{
+    const row = document.createElement('div');
+    row.className = 'adj-result';
+    row.innerHTML = `<span class="arname">${escapeHtml(p.name)}</span><span class="arqty">${p.qty} on hand</span>`;
+    row.onclick = ()=> pickAdjustProduct(p.id);
+    wrap.appendChild(row);
+  });
+}
+
+function pickAdjustProduct(id){
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  selectedAdjustProductId = id;
+  document.getElementById('adj-search').value = '';
+  document.getElementById('adj-results').innerHTML = '';
+  const sel = document.getElementById('adj-selected');
+  sel.className = '';
+  sel.innerHTML = `
+    <div class="adj-picked">
+      <div><div class="apname">${escapeHtml(p.name)}</div><div class="apqty">${p.qty} currently on hand · min ${p.min}</div></div>
+      <button class="btn small secondary" onclick="clearAdjustSelection()">Change</button>
+    </div>
+  `;
+}
+function clearAdjustSelection(){
+  selectedAdjustProductId = null;
+  const sel = document.getElementById('adj-selected');
+  sel.className = 'dc-register-empty';
+  sel.style.padding = '0 0 12px';
+  sel.textContent = 'No product selected — search and pick one above.';
+}
+
+async function submitAdjustment(){
+  if(!selectedAdjustProductId){ showToast('Search and select a product first'); return; }
+  const p = products.find(x=>x.id===selectedAdjustProductId);
+  if(!p){ showToast('That product no longer exists'); return; }
+  const type = document.getElementById('adj-type').value;
+  const qty = parseInt(document.getElementById('adj-qty').value) || 0;
+  const note = document.getElementById('adj-note').value.trim();
+  if(qty<=0){ showToast('Enter a quantity greater than 0'); return; }
+
+  const isAddition = type === 'Correction+';
+  if(!isAddition && qty > p.qty){ showToast('Not enough stock for that adjustment'); return; }
+
+  p.qty += isAddition ? qty : -qty;
+
+  const typeLabel = {'Sale':'Sale / Dispatch','Damage':'Damaged / Lost','Correction+':'Correction (+)','Correction-':'Correction (−)'}[type] || type;
+  movements.unshift({id:uid(), productId:p.id, productName:p.name, type, qty, note, date: todayStr()});
+
+  await saveProducts();
+  await saveMovements();
+  renderStock();
+  renderMovements();
+  renderAdjustments();
+  document.getElementById('adj-note').value = '';
+  document.getElementById('adj-qty').value = 1;
+  clearAdjustSelection();
+  showToast(`${typeLabel} recorded`);
+}
+
+function renderAdjustments(){
+  const tbody = document.getElementById('adjust-table');
+  tbody.innerHTML='';
+  const entries = movements.filter(m=>m.type!=='Purchase');
+  document.getElementById('adjust-empty').style.display = entries.length ? 'none':'block';
+  const pillClass = {'Sale':'low','Damage':'low','Correction+':'ok','Correction-':'low'};
+  const typeLabel = {'Sale':'Sale / Dispatch','Damage':'Damaged / Lost','Correction+':'Correction (+)','Correction-':'Correction (−)'};
+  entries.slice(0,80).forEach(m=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${m.date}</td>
+      <td>${escapeHtml(m.productName)}</td>
+      <td><span class="pill ${pillClass[m.type]||'low'}">${typeLabel[m.type]||m.type}</span></td>
+      <td>${m.qty}</td>
+      <td>${m.note ? escapeHtml(m.note) : '—'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- PANEL 2: DISPATCH CHECKLIST ----------
+const dcDefaultVariants = {
+  v1: {
+    label: "3kW", sub:"Single Phase",
+    data: {
+      "Cables":[
+        ["Aluminium Down Conductor 16sqmm","20 m"],
+        ["Copper Down Conductor 50sqmm","25 m"],
+        ["DC Cable","60 m"],
+      ],
+      "Electrical":[
+        ["INVERTER::Inverter (130 series)","1"],
+        ["Energy Meter — Single Phase","1"],
+        ["Meter Box — Single Phase","1"],
+        ["Insulator — Single Phase","1"],
+        ["ACDB / DCDB — 1 in 1 out","1"],
+      ],
+      "Connectors & Others":[
+        ["MC4 Connector","2 sets"],
+        ["6mm Copper Leg","11"],
+        ["LA Sam Socket 10/165","3"],
+        ["Coroshield Screw","4"],
+        ["Sleeve","2 m"],
+        ["CLAMP_CHOICE",""],
+        ["1.25mm Screw-Plug","as req."],
+        ["Insulation Tape","2"],
+        ["Zip Tie","30"],
+        ["Cable Tray","1"],
+      ],
+      "PVC":[
+        ["Pipe 20mm","10"],
+        ["Pipe 25mm","6"],
+        ["Bend 20mm","10"],
+        ["Bend 25mm","10"],
+        ["Elbow 20mm","5"],
+        ["Elbow 25mm","5"],
+        ["Tee 20mm","2"],
+        ["Tee 25mm","2"],
+      ],
+      "Lightning & Earthing":[
+        ["Single Spike Arrestor","1"],
+        ["Earth Rod","3"],
+        ["Bench","2"],
+        ["Earthing Chamber","3"],
+        ["Earthing Compound","2"],
+      ],
+    }
+  },
+  v2: {
+    label: "3kW", sub:"Single Phase + LA Cable",
+    data: {
+      "Cables":[
+        ["Aluminium Down Conductor 16sqmm","20 m"],
+        ["Copper Down Conductor 50sqmm","25 m"],
+        ["DC Cable","60 m"],
+      ],
+      "Electrical":[
+        ["INVERTER::Inverter (130 series)","1"],
+        ["Energy Meter — Single Phase","1"],
+        ["Meter Box — Single Phase","1"],
+        ["Insulator — Single Phase","1"],
+        ["ACDB / DCDB — 1 in 1 out","1"],
+      ],
+      "Connectors & Others":[
+        ["MC4 Connector","2 sets"],
+        ["6mm Copper Leg","11"],
+        ["LA Sam Socket 10/165","3"],
+        ["Coroshield Screw","4"],
+        ["Sleeve","2 m"],
+        ["CLAMP_CHOICE",""],
+        ["1.25mm Screw-Plug","as req."],
+        ["Insulation Tape","2"],
+        ["Zip Tie","30"],
+        ["Cable Tray","1"],
+      ],
+      "PVC":[
+        ["Pipe 20mm (LA version)","8"],
+        ["Pipe 25mm","6"],
+        ["Bend 20mm","10"],
+        ["Bend 25mm","10"],
+        ["Elbow 20mm","5"],
+        ["Elbow 25mm","5"],
+        ["Tee 20mm","2"],
+        ["Tee 25mm","2"],
+      ],
+      "Lightning & Earthing":[
+        ["Single Spike Arrestor","1"],
+        ["Earth Rod","3"],
+        ["Bench (LA version)","3"],
+        ["Earthing Chamber","3"],
+        ["Earthing Compound","2"],
+      ],
+      "LA Cable Set":[
+        ["LA Cable","1 set"],
+        ["LA Holder","40"],
+        ["LA Fam Socket","3"],
+      ],
+    }
+  },
+  v3: {
+    label: "5kW", sub:"Three Phase · 1-in-1-out",
+    data: {
+      "Cables":[
+        ["Aluminium Down Conductor 16sqmm","20 m"],
+        ["Copper Down Conductor 50sqmm","25 m"],
+        ["DC Cable","120 m"],
+      ],
+      "Electrical":[
+        ["INVERTER::Inverter (150 series)","1"],
+        ["Energy Meter — Three Phase","1"],
+        ["Meter Box — Three Phase","1"],
+        ["Insulator — Three Phase","1"],
+        ["ACDB / DCDB — 1 in 1 out","1"],
+      ],
+      "Connectors & Others":[
+        ["MC4 Connector","2 sets"],
+        ["6mm Copper Leg","11"],
+        ["LA Sam Socket 10/165","3"],
+        ["Coroshield Screw","4"],
+        ["Sleeve","2 m"],
+        ["CLAMP_CHOICE",""],
+        ["1.25mm Screw-Plug","as req."],
+        ["Insulation Tape","2"],
+        ["Zip Tie","30"],
+        ["Cable Tray","1"],
+      ],
+      "PVC":[
+        ["Pipe 20mm","15"],
+        ["Pipe 25mm","6"],
+        ["Bend 20mm","10"],
+        ["Bend 25mm","10"],
+        ["Elbow 20mm","5"],
+        ["Elbow 25mm","5"],
+        ["Tee 20mm","3"],
+        ["Tee 25mm","2"],
+      ],
+      "Lightning & Earthing":[
+        ["Multi Spike Arrestor","1"],
+        ["Earth Rod","3"],
+        ["Bench","2"],
+        ["Earthing Chamber","3"],
+        ["Earthing Compound","2"],
+      ],
+    }
+  },
+  v4: {
+    label: "5kW", sub:"Three Phase · 2-in-2-out",
+    data: {
+      "Cables":[
+        ["Aluminium Down Conductor 16sqmm","20 m"],
+        ["Copper Down Conductor 50sqmm","25 m"],
+        ["DC Cable","120 m"],
+      ],
+      "Electrical":[
+        ["INVERTER::Inverter (150 series)","1"],
+        ["Energy Meter — Three Phase","1"],
+        ["Meter Box — Three Phase","1"],
+        ["Insulator — Three Phase","1"],
+        ["ACDB / DCDB — 2 in 2 out","1"],
+      ],
+      "Connectors & Others":[
+        ["MC4 Connector","2 sets"],
+        ["6mm Copper Leg","11"],
+        ["LA Sam Socket 10/165","3"],
+        ["Coroshield Screw","4"],
+        ["Sleeve","2 m"],
+        ["CLAMP_CHOICE",""],
+        ["1.25mm Screw-Plug","as req."],
+        ["Insulation Tape","2"],
+        ["Zip Tie","30"],
+        ["Cable Tray","1"],
+      ],
+      "PVC":[
+        ["Pipe 20mm","15"],
+        ["Pipe 25mm","6"],
+        ["Bend 20mm","10"],
+        ["Bend 25mm","10"],
+        ["Elbow 20mm","5"],
+        ["Elbow 25mm","5"],
+        ["Tee 20mm","3"],
+        ["Tee 25mm","2"],
+      ],
+      "Lightning & Earthing":[
+        ["Multi Spike Arrestor","1"],
+        ["Earth Rod","3"],
+        ["Bench","2"],
+        ["Earthing Chamber","3"],
+        ["Earthing Compound","2"],
+      ],
+    }
+  },
+  v5: {
+    label: "5kW", sub:"Three Phase · 2-in-2-out + LA Cable",
+    data: {
+      "Cables":[
+        ["Aluminium Down Conductor 16sqmm","20 m"],
+        ["Copper Down Conductor 50sqmm","25 m"],
+        ["DC Cable","120 m"],
+      ],
+      "Electrical":[
+        ["INVERTER::Inverter (150 series)","1"],
+        ["Energy Meter — Three Phase","1"],
+        ["Meter Box — Three Phase","1"],
+        ["Insulator — Three Phase","1"],
+        ["ACDB / DCDB — 2 in 2 out","1"],
+      ],
+      "Connectors & Others":[
+        ["MC4 Connector","2 sets"],
+        ["6mm Copper Leg","11"],
+        ["LA Sam Socket 10/165","3"],
+        ["Coroshield Screw","4"],
+        ["Sleeve","2 m"],
+        ["CLAMP_CHOICE",""],
+        ["1.25mm Screw-Plug","as req."],
+        ["Insulation Tape","2"],
+        ["Zip Tie","30"],
+        ["Cable Tray","1"],
+      ],
+      "PVC":[
+        ["Pipe 20mm (LA version)","10"],
+        ["Pipe 25mm","6"],
+        ["Bend 20mm","10"],
+        ["Bend 25mm","10"],
+        ["Elbow 20mm","5"],
+        ["Elbow 25mm","5"],
+        ["Tee 20mm","3"],
+        ["Tee 25mm","2"],
+      ],
+      "Lightning & Earthing":[
+        ["Multi Spike Arrestor","1"],
+        ["Earth Rod","3"],
+        ["Bench (LA version)","3"],
+        ["Earthing Chamber","3"],
+        ["Earthing Compound","2"],
+      ],
+      "LA Cable Set":[
+        ["LA Cable","1 set"],
+        ["LA Holder","40"],
+        ["LA Fam Socket","3"],
+      ],
+    }
+  },
+};
+const dcClampQty = {
+  j: { v1:"24", v2:"24", v3:"40", v4:"40", v5:"40" },
+  me:{ v1:"8",  v2:"8",  v3:"16", v4:"16", v5:"16" },
+};
+
+let dcState = {
+  variants: JSON.parse(JSON.stringify(dcDefaultVariants)),
+  currentVariant: "v1",
+  clampMode: "j",
+  checkedState: {},
+  masterComponents: [{id:"solar-panels", name:"Solar Panels"}],
+  masterQty: {},
+  itemMeta: {},
+};
+let dcEditMode = false;
+let dcAddingItemFor = null;
+let dcEditingKey = null;
+let dcAddingCategory = false;
+let dcAddingMasterComponent = false;
+let dcCurrentViewEntry = null;
+let dcRegisterEntries = [];
+
+const dcTabsEl = document.getElementById("dcTabs");
+const dcChecklistEl = document.getElementById("dcChecklist");
+const dcReadoutEl = document.getElementById("dcReadout");
+const dcStampEl = document.getElementById("dcStamp");
+const dcClampSeg = document.getElementById("dcClampSeg");
+const dcEditToggle = document.getElementById("dcEditToggle");
+const dcAddCatBtn = document.getElementById("dcAddCatBtn");
+const dcSaveStatus = document.getElementById("dcSaveStatus");
+const dcRegisterBtn = document.getElementById("dcRegisterBtn");
+const dcRegisterOverlay = document.getElementById("dcRegisterOverlay");
+const dcRegisterCloseBtn = document.getElementById("dcRegisterCloseBtn");
+const dcRegisterNameInput = document.getElementById("dcRegisterNameInput");
+const dcRegisterSaveBtn = document.getElementById("dcRegisterSaveBtn");
+const dcRegisterList = document.getElementById("dcRegisterList");
+const dcExportAllBtn = document.getElementById("dcExportAllBtn");
+const dcImportFileInput = document.getElementById("dcImportFileInput");
+const dcViewOverlay = document.getElementById("dcViewOverlay");
+const dcViewCloseBtn = document.getElementById("dcViewCloseBtn");
+const dcViewTitle = document.getElementById("dcViewTitle");
+const dcViewMeta = document.getElementById("dcViewMeta");
+const dcViewDetail = document.getElementById("dcViewDetail");
+const dcViewLoadBtn = document.getElementById("dcViewLoadBtn");
+const dcViewPdfBtn = document.getElementById("dcViewPdfBtn");
+const dcViewJsonBtn = document.getElementById("dcViewJsonBtn");
+
+async function dcLoadState(){
+  try{
+    const r = await window.storage.get('dispatch-checklist-state', false);
+    if(r){ const parsed = JSON.parse(r.value); if(parsed && parsed.variants) dcState = parsed; }
+  }catch(e){}
+  try{
+    const r = await window.storage.get('dispatch-register-entries', false);
+    dcRegisterEntries = r ? JSON.parse(r.value) : [];
+  }catch(e){ dcRegisterEntries = []; }
+  dcMigrateRemoveRetiredItems();
+  dcBuildTabs();
+  dcRender();
+}
+
+// One-time cleanup: strips items that were removed from the checklist
+// definition (e.g. "AC Cable") out of any state saved before that change.
+function dcMigrateRemoveRetiredItems(){
+  const retired = new Set(["AC Cable"]);
+  let changed = false;
+  Object.values(dcState.variants).forEach(v=>{
+    Object.keys(v.data).forEach(cat=>{
+      const before = v.data[cat].length;
+      v.data[cat] = v.data[cat].filter(([name])=> !retired.has(name));
+      if(v.data[cat].length !== before) changed = true;
+    });
+  });
+  if(changed){
+    Object.keys(dcState.checkedState).forEach(key=>{
+      const parts = key.split("|");
+      const itemName = parts[2];
+      if(retired.has(itemName)) delete dcState.checkedState[key];
+    });
+  }
+  if(dcMigrateSchema()) changed = true;
+  if(changed) dcPersist();
+}
+
+// Brings state saved before master components / inverter brand selection existed
+// up to the current schema, without touching any items the user has added.
+function dcMigrateSchema(){
+  let changed = false;
+  if(!Array.isArray(dcState.masterComponents)){
+    dcState.masterComponents = [{id:"solar-panels", name:"Solar Panels"}];
+    changed = true;
+  }
+  if(!dcState.masterQty || typeof dcState.masterQty !== "object"){
+    dcState.masterQty = {};
+    changed = true;
+  }
+  if(!dcState.itemMeta || typeof dcState.itemMeta !== "object"){
+    dcState.itemMeta = {};
+    changed = true;
+  }
+  const legacyInverterNames = ["Inverter (130 series)", "Inverter (150 series)"];
+  Object.entries(dcState.variants).forEach(([vk, v])=>{
+    Object.keys(v.data).forEach(cat=>{
+      v.data[cat] = v.data[cat].map(([name, qty])=>{
+        if(legacyInverterNames.includes(name)){
+          changed = true;
+          const newName = "INVERTER::" + name;
+          const oldKey = vk + "|" + cat + "|" + name;
+          const newKey = vk + "|" + cat + "|" + newName;
+          if(dcState.checkedState[oldKey] !== undefined){
+            dcState.checkedState[newKey] = dcState.checkedState[oldKey];
+            delete dcState.checkedState[oldKey];
+          }
+          return [newName, qty];
+        }
+        return [name, qty];
+      });
+    });
+  });
+  return changed;
+}
+
+async function dcPersist(){
+  try{
+    await window.storage.set('dispatch-checklist-state', JSON.stringify(dcState), false);
+    dcSaveStatus.textContent = "All changes saved";
+    dcSaveStatus.classList.remove("error");
+    dcSaveStatus.classList.add("flash");
+    setTimeout(()=>dcSaveStatus.classList.remove("flash"), 900);
+  }catch(e){
+    dcSaveStatus.textContent = "Save failed";
+    dcSaveStatus.classList.add("error");
+  }
+}
+async function dcSaveRegisterEntries(){
+  try{ await window.storage.set('dispatch-register-entries', JSON.stringify(dcRegisterEntries), false); }
+  catch(e){ showToast('Register save failed'); }
+}
+
+function dcBuildTabs(){
+  dcTabsEl.innerHTML = "";
+  Object.keys(dcState.variants).forEach(key=>{
+    const v = dcState.variants[key];
+    const btn = document.createElement("div");
+    btn.className = "tab" + (key===dcState.currentVariant ? " active":"");
+    btn.innerHTML = `<b>${v.label}</b>${escapeHtml(v.sub)}`;
+    btn.onclick = ()=>{ dcState.currentVariant = key; dcBuildTabs(); dcRender(); };
+    dcTabsEl.appendChild(btn);
+  });
+}
+
+function dcItemKey(cat,name){ return dcState.currentVariant+"|"+cat+"|"+name; }
+
+function dcRender(){
+  const v = dcState.variants[dcState.currentVariant];
+  dcChecklistEl.innerHTML = "";
+  dcAddCatBtn.style.display = dcEditMode ? "block" : "none";
+  let total = 0, checked = 0;
+
+  Object.entries(v.data).forEach(([cat, items])=>{
+    const catDiv = document.createElement("div");
+    catDiv.className = "dc-category";
+    const head = document.createElement("div");
+    head.className = "dc-category-head";
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "cat-name";
+    nameSpan.textContent = cat;
+    head.appendChild(nameSpan);
+    if(dcEditMode){
+      const delCatBtn = document.createElement("button");
+      delCatBtn.className = "dc-icon-btn del";
+      delCatBtn.textContent = "🗑";
+      delCatBtn.title = "Delete category";
+      delCatBtn.onclick = ()=>{
+        if(confirm(`Delete the entire "${cat}" category and all its items?`)){
+          delete v.data[cat];
+          dcPersist();
+          dcRender();
+        }
+      };
+      head.appendChild(delCatBtn);
+    }
+    catDiv.appendChild(head);
+
+    items.forEach(([name, qty])=>{
+      if(name === "CLAMP_CHOICE"){
+        const rows = dcState.clampMode === "j"
+          ? [["J-Clamp", dcClampQty.j[dcState.currentVariant]]]
+          : [["Mid Clamp", dcClampQty.me[dcState.currentVariant]], ["End Clamp","8"]];
+        rows.forEach(([n,q])=>{
+          total++;
+          const key = dcItemKey(cat,n);
+          if(dcState.checkedState[key]) checked++;
+          catDiv.appendChild(dcMakeItem(cat,n,q,key,false));
+        });
+        return;
+      }
+      if(name.startsWith("INVERTER::")){
+        total++;
+        const key = dcItemKey(cat,name);
+        if(dcState.checkedState[key]) checked++;
+        catDiv.appendChild(dcMakeInverterItem(cat, name.slice(10), qty, key));
+        return;
+      }
+      total++;
+      const key = dcItemKey(cat,name);
+      if(dcState.checkedState[key]) checked++;
+      catDiv.appendChild(dcMakeItem(cat,name,qty,key,true));
+    });
+
+    if(dcEditMode){
+      const addRow = document.createElement("div");
+      addRow.className = "dc-add-item-row";
+      if(dcAddingItemFor === cat){
+        addRow.appendChild(dcMakeAddItemInputs(cat));
+      } else {
+        const addBtn = document.createElement("button");
+        addBtn.className = "dc-add-item-btn";
+        addBtn.textContent = "+ Add item";
+        addBtn.onclick = ()=>{ dcAddingItemFor = cat; dcRender(); };
+        addRow.appendChild(addBtn);
+      }
+      catDiv.appendChild(addRow);
+    }
+
+    dcChecklistEl.appendChild(catDiv);
+  });
+
+  if(dcEditMode && dcAddingCategory){
+    const catDiv = document.createElement("div");
+    catDiv.className = "dc-category";
+    catDiv.appendChild(dcMakeAddCategoryInputs());
+    dcChecklistEl.appendChild(catDiv);
+  }
+
+  dcState.masterComponents.forEach(comp=>{
+    total++;
+    const key = dcState.currentVariant + "|MASTER|" + comp.id;
+    if(dcState.checkedState[key]) checked++;
+  });
+  dcChecklistEl.appendChild(dcMakeMasterSection());
+
+  dcReadoutEl.innerHTML = String(checked).padStart(2,"0") + ' <span class="total">/ ' + String(total).padStart(2,"0") + '</span>';
+  dcStampEl.classList.toggle("show", total>0 && checked===total && !dcEditMode);
+}
+
+function dcMakeItem(cat, name, qty, key, editable){
+  const row = document.createElement("div");
+  row.className = "dc-item" + (dcState.checkedState[key] ? " checked" : "");
+
+  if(dcEditMode && dcEditingKey === key){
+    const wrap = document.createElement("div");
+    wrap.className = "dc-edit-row-inputs";
+    const nameIn = document.createElement("input");
+    nameIn.type = "text"; nameIn.className = "name-in"; nameIn.value = name;
+    const qtyIn = document.createElement("input");
+    qtyIn.type = "text"; qtyIn.className = "qty-in"; qtyIn.value = qty;
+    wrap.appendChild(nameIn);
+    wrap.appendChild(qtyIn);
+    row.appendChild(wrap);
+
+    const controls = document.createElement("div");
+    controls.className = "dc-item-edit-controls";
+    const okBtn = document.createElement("button");
+    okBtn.className = "dc-icon-btn ok"; okBtn.textContent = "✓";
+    okBtn.onclick = ()=>{
+      const newName = nameIn.value.trim();
+      const newQty = qtyIn.value.trim();
+      if(newName){
+        const v = dcState.variants[dcState.currentVariant];
+        const arr = v.data[cat];
+        const idx = arr.findIndex(it=>it[0]===name);
+        if(idx>-1){
+          if(newName!==name){
+            const oldKey = dcItemKey(cat,name);
+            dcState.checkedState[dcItemKey(cat,newName)] = dcState.checkedState[oldKey];
+            delete dcState.checkedState[oldKey];
+          }
+          arr[idx] = [newName, newQty];
+        }
+      }
+      dcEditingKey = null;
+      dcPersist();
+      dcRender();
+    };
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "dc-icon-btn"; cancelBtn.textContent = "✕";
+    cancelBtn.onclick = ()=>{ dcEditingKey = null; dcRender(); };
+    controls.appendChild(okBtn);
+    controls.appendChild(cancelBtn);
+    row.appendChild(controls);
+    return row;
+  }
+
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = !!dcState.checkedState[key];
+  cb.onchange = ()=>{
+    dcState.checkedState[key] = cb.checked;
+    dcPersist();
+    dcRender();
+  };
+  row.appendChild(cb);
+
+  const nameDiv = document.createElement("div");
+  nameDiv.className = "dc-name";
+  nameDiv.textContent = name;
+  row.appendChild(nameDiv);
+
+  const qtyDiv = document.createElement("div");
+  qtyDiv.className = "dc-qty";
+  qtyDiv.textContent = qty;
+  row.appendChild(qtyDiv);
+
+  const stockBadge = dcMakeStockBadge(name);
+  if(stockBadge) row.appendChild(stockBadge);
+
+  if(dcEditMode && editable){
+    const controls = document.createElement("div");
+    controls.className = "dc-item-edit-controls";
+    const editBtn = document.createElement("button");
+    editBtn.className = "dc-icon-btn"; editBtn.textContent = "✎";
+    editBtn.onclick = ()=>{ dcEditingKey = key; dcRender(); };
+    const delBtn = document.createElement("button");
+    delBtn.className = "dc-icon-btn del"; delBtn.textContent = "🗑";
+    delBtn.onclick = ()=>{
+      const v = dcState.variants[dcState.currentVariant];
+      v.data[cat] = v.data[cat].filter(it=>it[0]!==name);
+      delete dcState.checkedState[key];
+      dcPersist();
+      dcRender();
+    };
+    controls.appendChild(editBtn);
+    controls.appendChild(delBtn);
+    row.appendChild(controls);
+  }
+
+  return row;
+}
+
+// Looks up a matching product in Stock Master by name and renders a live
+// qty badge — this is what keeps the checklist in sync with Stock Master.
+function dcMakeStockBadge(name){
+  const clean = name.trim().toLowerCase();
+  const p = products.find(x=>x.name.trim().toLowerCase() === clean);
+  if(!p) return null;
+  const badge = document.createElement("span");
+  const low = p.qty <= p.min;
+  badge.className = "dc-stock-badge" + (low ? " low" : "");
+  badge.textContent = "Stock: " + p.qty;
+  badge.title = "From Stock Master · min " + p.min;
+  return badge;
+}
+
+function dcMakeInverterItem(cat, label, qty, key){
+  const row = document.createElement("div");
+  row.className = "dc-item" + (dcState.checkedState[key] ? " checked" : "");
+
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = !!dcState.checkedState[key];
+  cb.onchange = ()=>{ dcState.checkedState[key] = cb.checked; dcPersist(); dcRender(); };
+  row.appendChild(cb);
+
+  const nameDiv = document.createElement("div");
+  nameDiv.className = "dc-name";
+  nameDiv.textContent = label;
+  row.appendChild(nameDiv);
+
+  if(!dcState.itemMeta[key]) dcState.itemMeta[key] = {brand:"", custom:""};
+  const meta = dcState.itemMeta[key];
+
+  const brandWrap = document.createElement("div");
+  brandWrap.className = "dc-brand-select";
+  const sel = document.createElement("select");
+  sel.innerHTML = `
+    <option value="">Select brand…</option>
+    <option value="Luminous">Luminous</option>
+    <option value="Amaze">Amaze</option>
+    <option value="Other">Other (type manually)</option>
+  `;
+  sel.value = meta.brand || "";
+  const customInput = document.createElement("input");
+  customInput.type = "text";
+  customInput.placeholder = "Type inverter brand";
+  customInput.value = meta.custom || "";
+  customInput.style.display = meta.brand === "Other" ? "inline-block" : "none";
+  sel.onchange = ()=>{
+    meta.brand = sel.value;
+    customInput.style.display = sel.value === "Other" ? "inline-block" : "none";
+    dcPersist();
+  };
+  customInput.oninput = ()=>{ meta.custom = customInput.value; dcPersist(); };
+  brandWrap.appendChild(sel);
+  brandWrap.appendChild(customInput);
+  row.appendChild(brandWrap);
+
+  const qtyDiv = document.createElement("div");
+  qtyDiv.className = "dc-qty";
+  qtyDiv.textContent = qty;
+  row.appendChild(qtyDiv);
+
+  const stockBadge = dcMakeStockBadge(label);
+  if(stockBadge) row.appendChild(stockBadge);
+
+  return row;
+}
+
+// Shared components (e.g. Solar Panels) that appear identically in every
+// system's checklist, but whose dispatch quantity varies each time — so it
+// shows Pending until a qty is typed in at dispatch time.
+function dcMakeMasterSection(){
+  const catDiv = document.createElement("div");
+  catDiv.className = "dc-category";
+  const head = document.createElement("div");
+  head.className = "dc-category-head";
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "cat-name";
+  nameSpan.textContent = "Master Components — all systems";
+  head.appendChild(nameSpan);
+  catDiv.appendChild(head);
+
+  dcState.masterComponents.forEach(comp=>{
+    const key = dcState.currentVariant + "|MASTER|" + comp.id;
+    const qtyVal = dcState.masterQty[key] || "";
+    const row = document.createElement("div");
+    row.className = "dc-item" + (dcState.checkedState[key] ? " checked" : "");
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !!dcState.checkedState[key];
+    cb.onchange = ()=>{ dcState.checkedState[key] = cb.checked; dcPersist(); dcRender(); };
+    row.appendChild(cb);
+
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "dc-name";
+    nameDiv.textContent = comp.name;
+    row.appendChild(nameDiv);
+
+    const qtyInput = document.createElement("input");
+    qtyInput.type = "text";
+    qtyInput.className = "dc-master-qty-input";
+    qtyInput.placeholder = "Qty at dispatch";
+    qtyInput.value = qtyVal;
+
+    const pendingPill = document.createElement("span");
+    pendingPill.className = "pill pending";
+    pendingPill.textContent = "Pending";
+    pendingPill.style.display = qtyVal.trim() ? "none" : "inline-block";
+
+    qtyInput.oninput = ()=>{
+      dcState.masterQty[key] = qtyInput.value;
+      pendingPill.style.display = qtyInput.value.trim() ? "none" : "inline-block";
+      dcPersist();
+    };
+    row.appendChild(qtyInput);
+    row.appendChild(pendingPill);
+
+    const stockBadge = dcMakeStockBadge(comp.name);
+    if(stockBadge) row.appendChild(stockBadge);
+
+    if(dcEditMode){
+      const delBtn = document.createElement("button");
+      delBtn.className = "dc-icon-btn del";
+      delBtn.textContent = "🗑";
+      delBtn.title = "Remove from all systems";
+      delBtn.onclick = ()=>{
+        if(confirm(`Remove "${comp.name}" from master components in all systems?`)){
+          dcState.masterComponents = dcState.masterComponents.filter(c=>c.id!==comp.id);
+          dcPersist();
+          dcRender();
+        }
+      };
+      row.appendChild(delBtn);
+    }
+
+    catDiv.appendChild(row);
+  });
+
+  if(dcEditMode){
+    const addRow = document.createElement("div");
+    addRow.className = "dc-add-item-row";
+    if(dcAddingMasterComponent){
+      addRow.appendChild(dcMakeAddMasterComponentInputs());
+    } else {
+      const addBtn = document.createElement("button");
+      addBtn.className = "dc-add-item-btn";
+      addBtn.textContent = "+ Add master component";
+      addBtn.onclick = ()=>{ dcAddingMasterComponent = true; dcRender(); };
+      addRow.appendChild(addBtn);
+    }
+    catDiv.appendChild(addRow);
+  }
+
+  return catDiv;
+}
+
+function dcMakeAddMasterComponentInputs(){
+  const wrap = document.createElement("div");
+  wrap.className = "dc-edit-row-inputs";
+  const nameIn = document.createElement("input");
+  nameIn.type = "text"; nameIn.className = "name-in"; nameIn.placeholder = "Component name (e.g. Solar Panels)";
+  wrap.appendChild(nameIn);
+
+  const controls = document.createElement("div");
+  controls.className = "dc-item-edit-controls";
+  const okBtn = document.createElement("button");
+  okBtn.className = "dc-icon-btn ok"; okBtn.textContent = "✓";
+  okBtn.onclick = ()=>{
+    const name = nameIn.value.trim();
+    if(!name) return;
+    dcState.masterComponents.push({id:uid(), name});
+    dcAddingMasterComponent = false;
+    dcPersist();
+    dcRender();
+  };
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "dc-icon-btn"; cancelBtn.textContent = "✕";
+  cancelBtn.onclick = ()=>{ dcAddingMasterComponent = false; dcRender(); };
+  controls.appendChild(okBtn);
+  controls.appendChild(cancelBtn);
+  wrap.appendChild(controls);
+  return wrap;
+}
+
+function dcMakeAddItemInputs(cat){
+  const wrap = document.createElement("div");
+  wrap.className = "dc-edit-row-inputs";
+  const nameIn = document.createElement("input");
+  nameIn.type = "text"; nameIn.className = "name-in"; nameIn.placeholder = "Item name";
+  const qtyIn = document.createElement("input");
+  qtyIn.type = "text"; qtyIn.className = "qty-in"; qtyIn.placeholder = "Qty";
+  wrap.appendChild(nameIn);
+  wrap.appendChild(qtyIn);
+
+  const controls = document.createElement("div");
+  controls.className = "dc-item-edit-controls";
+  const okBtn = document.createElement("button");
+  okBtn.className = "dc-icon-btn ok"; okBtn.textContent = "✓";
+  okBtn.onclick = ()=>{
+    const name = nameIn.value.trim();
+    if(!name) return;
+    const qty = qtyIn.value.trim();
+    dcState.variants[dcState.currentVariant].data[cat].push([name, qty]);
+    dcAddingItemFor = null;
+    dcPersist();
+    dcRender();
+  };
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "dc-icon-btn"; cancelBtn.textContent = "✕";
+  cancelBtn.onclick = ()=>{ dcAddingItemFor = null; dcRender(); };
+  controls.appendChild(okBtn);
+  controls.appendChild(cancelBtn);
+  wrap.appendChild(controls);
+  return wrap;
+}
+
+function dcMakeAddCategoryInputs(){
+  const wrap = document.createElement("div");
+  wrap.className = "dc-edit-row-inputs";
+  wrap.style.padding = "8px 4px";
+  const nameIn = document.createElement("input");
+  nameIn.type = "text"; nameIn.className = "name-in"; nameIn.placeholder = "New category name";
+  wrap.appendChild(nameIn);
+
+  const controls = document.createElement("div");
+  controls.className = "dc-item-edit-controls";
+  const okBtn = document.createElement("button");
+  okBtn.className = "dc-icon-btn ok"; okBtn.textContent = "✓";
+  okBtn.onclick = ()=>{
+    const name = nameIn.value.trim();
+    if(!name) return;
+    const v = dcState.variants[dcState.currentVariant];
+    if(!v.data[name]) v.data[name] = [];
+    dcAddingCategory = false;
+    dcPersist();
+    dcRender();
+  };
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "dc-icon-btn"; cancelBtn.textContent = "✕";
+  cancelBtn.onclick = ()=>{ dcAddingCategory = false; dcRender(); };
+  controls.appendChild(okBtn);
+  controls.appendChild(cancelBtn);
+  wrap.appendChild(controls);
+  return wrap;
+}
+
+dcClampSeg.querySelectorAll("button").forEach(btn=>{
+  btn.onclick = ()=>{
+    dcState.clampMode = btn.dataset.v;
+    dcClampSeg.querySelectorAll("button").forEach(b=>b.classList.remove("on"));
+    btn.classList.add("on");
+    dcPersist();
+    dcRender();
+  };
+});
+
+dcEditToggle.onclick = ()=>{
+  dcEditMode = !dcEditMode;
+  dcEditingKey = null;
+  dcAddingItemFor = null;
+  dcAddingCategory = false;
+  dcEditToggle.classList.toggle("active", dcEditMode);
+  dcEditToggle.textContent = dcEditMode ? "✓ Done editing" : "✎ Edit mode";
+  dcRender();
+};
+
+dcAddCatBtn.onclick = ()=>{ dcAddingCategory = true; dcRender(); };
+
+function dcSelectAll(check){
+  const v = dcState.variants[dcState.currentVariant];
+  Object.entries(v.data).forEach(([cat, items])=>{
+    items.forEach(([name])=>{
+      if(name === "CLAMP_CHOICE"){
+        const rows = dcState.clampMode === "j" ? [["J-Clamp"]] : [["Mid Clamp"],["End Clamp"]];
+        rows.forEach(([n])=>{ dcState.checkedState[dcItemKey(cat,n)] = check; });
+        return;
+      }
+      dcState.checkedState[dcItemKey(cat,name)] = check;
+    });
+  });
+  dcState.masterComponents.forEach(comp=>{
+    dcState.checkedState[dcState.currentVariant + "|MASTER|" + comp.id] = check;
+  });
+  dcPersist();
+  dcRender();
+}
+
+// Clears checkmarks and returns to the default variant/clamp so the next
+// dispatch starts fresh, without touching any items you've added or edited.
+function dcResetChecklistProgress(){
+  dcState.checkedState = {};
+  dcState.masterQty = {};
+  dcState.itemMeta = {};
+  dcState.currentVariant = "v1";
+  dcState.clampMode = "j";
+  dcClampSeg.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v==="j"));
+  dcPersist();
+  dcBuildTabs();
+  dcRender();
+}
+
+document.getElementById("dcResetBtn").onclick = ()=>{
+  if(confirm("Reset everything on this checklist — including any items you've added or changed — back to the original?")){
+    dcState = {
+      variants: JSON.parse(JSON.stringify(dcDefaultVariants)),
+      currentVariant: "v1",
+      clampMode: "j",
+      checkedState: {},
+      masterComponents: [{id:"solar-panels", name:"Solar Panels"}],
+      masterQty: {},
+      itemMeta: {},
+    };
+    dcPersist();
+    dcBuildTabs();
+    dcRender();
+  }
+};
+
+// ---- Dispatch register (window.storage backed) ----
+function dcBuildItemsSnapshot(){
+  const v = dcState.variants[dcState.currentVariant];
+  const snapshot = {};
+  Object.entries(v.data).forEach(([cat, items])=>{
+    items.forEach(([iname, qty])=>{
+      if(iname === "CLAMP_CHOICE"){
+        const rows = dcState.clampMode === "j"
+          ? [["J-Clamp", dcClampQty.j[dcState.currentVariant]]]
+          : [["Mid Clamp", dcClampQty.me[dcState.currentVariant]], ["End Clamp","8"]];
+        rows.forEach(([n,q])=>{
+          snapshot[cat] = snapshot[cat] || [];
+          snapshot[cat].push({name:n, qty:q, checked: !!dcState.checkedState[dcItemKey(cat,n)]});
+        });
+        return;
+      }
+      if(iname.startsWith("INVERTER::")){
+        const label = iname.slice(10);
+        const key = dcItemKey(cat,iname);
+        const meta = dcState.itemMeta[key] || {};
+        const brandText = meta.brand === "Other" ? (meta.custom || "Unspecified") : (meta.brand || "Not selected");
+        snapshot[cat] = snapshot[cat] || [];
+        snapshot[cat].push({name: label + " — " + brandText, qty, checked: !!dcState.checkedState[key]});
+        return;
+      }
+      snapshot[cat] = snapshot[cat] || [];
+      snapshot[cat].push({name:iname, qty:qty, checked: !!dcState.checkedState[dcItemKey(cat,iname)]});
+    });
+  });
+  if(dcState.masterComponents.length){
+    snapshot["Master Components (All Systems)"] = dcState.masterComponents.map(comp=>{
+      const key = dcState.currentVariant + "|MASTER|" + comp.id;
+      const qtyVal = dcState.masterQty[key];
+      return {
+        name: comp.name,
+        qty: qtyVal && qtyVal.trim() ? qtyVal : "Pending",
+        checked: !!dcState.checkedState[key],
+      };
+    });
+  }
+  return snapshot;
+}
+
+async function dcSaveCurrentAsRegisterEntry(name){
+  const v = dcState.variants[dcState.currentVariant];
+  const items = dcBuildItemsSnapshot();
+  const total = Object.values(items).reduce((s,arr)=>s+arr.length,0);
+  const checkedCount = Object.values(items).reduce((s,arr)=>s+arr.filter(i=>i.checked).length,0);
+  const entry = {
+    id: uid(), name,
+    timestamp: new Date().toISOString(),
+    variantKey: dcState.currentVariant,
+    variantLabel: v.label+" — "+v.sub,
+    clampMode: dcState.clampMode,
+    total, checked: checkedCount,
+    items,
+  };
+  dcRegisterEntries.unshift(entry);
+  await dcSaveRegisterEntries();
+  return entry;
+}
+
+async function dcContinueToRegistration(){
+  const v = dcState.variants[dcState.currentVariant];
+  const items = dcBuildItemsSnapshot();
+  const total = Object.values(items).reduce((s,arr)=>s+arr.length,0);
+  const checkedCount = Object.values(items).reduce((s,arr)=>s+arr.filter(i=>i.checked).length,0);
+  const defaultName = v.label + " dispatch — " + todayStr();
+  const typed = prompt("Name this dispatch before continuing (e.g. customer or site name):", defaultName);
+  if(typed === null) return; // cancelled
+  const finalName = typed.trim() || defaultName;
+
+  const entry = await dcSaveCurrentAsRegisterEntry(finalName);
+  showToast(`Saved "${finalName}" (${checkedCount}/${total} checked)`);
+
+  dcResetChecklistProgress();
+
+  switchTab('register');
+  populateSyncSelect();
+  document.getElementById('r-sync-checklist').value = entry.id;
+  syncFromChecklist();
+  document.getElementById('r-name').focus();
+}
+
+function dcFormatDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined,{day:"2-digit",month:"short",year:"numeric"}) + " · " +
+         d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
+}
+
+function dcRenderRegisterList(){
+  populateSyncSelect();
+  dcRegisterList.innerHTML = "";
+  if(dcRegisterEntries.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "dc-register-empty";
+    empty.textContent = "No saved dispatches yet. Fill in a checklist above, then save it here with a name.";
+    dcRegisterList.appendChild(empty);
+    return;
+  }
+  dcRegisterEntries.forEach(e=>{
+    const row = document.createElement("div");
+    row.className = "dc-register-entry";
+    const done = e.total>0 && e.checked===e.total;
+    row.innerHTML = `
+      <div class="re-top">
+        <div>
+          <div class="re-name">${escapeHtml(e.name)}</div>
+          <div class="re-meta">${escapeHtml(e.variantLabel)} · ${dcFormatDate(e.timestamp)}</div>
+        </div>
+        <div class="dc-re-status${done ? ' done':''}">${e.checked}/${e.total}</div>
+      </div>
+      <div class="dc-re-actions">
+        <button class="view">👁 View</button>
+        <button class="load">↺ Load</button>
+        <button class="pdf">⬇ PDF</button>
+        <button class="json">⬇ JSON</button>
+        <button class="del">🗑 Delete</button>
+      </div>
+    `;
+    row.querySelector(".view").onclick = ()=>dcOpenViewOverlay(e.id);
+    row.querySelector(".load").onclick = ()=>dcLoadEntryIntoChecklist(e.id);
+    row.querySelector(".pdf").onclick = ()=>dcDownloadEntryPDF(e);
+    row.querySelector(".json").onclick = ()=>dcDownloadEntryJSON(e);
+    row.querySelector(".del").onclick = async ()=>{
+      if(confirm(`Delete the saved dispatch "${e.name}"? This cannot be undone.`)){
+        dcRegisterEntries = dcRegisterEntries.filter(x=>x.id!==e.id);
+        await dcSaveRegisterEntries();
+        dcRenderRegisterList();
+      }
+    };
+    dcRegisterList.appendChild(row);
+  });
+}
+
+function dcOpenViewOverlay(id){
+  const entry = dcRegisterEntries.find(e=>e.id===id);
+  if(!entry){ showToast("Could not load this saved dispatch"); return; }
+  dcCurrentViewEntry = entry;
+  dcViewTitle.textContent = entry.name;
+  const done = entry.total>0 && entry.checked===entry.total;
+  dcViewMeta.innerHTML = `
+    <div class="re-meta">${escapeHtml(entry.variantLabel)} · Clamp: ${entry.clampMode==='j' ? 'J-Clamp' : 'Mid + End Clamp'}</div>
+    <div class="re-meta">${dcFormatDate(entry.timestamp)}</div>
+    <div class="dc-re-status${done?' done':''}" style="display:inline-block;margin-top:6px;">${entry.checked}/${entry.total} verified</div>
+  `;
+  dcViewDetail.innerHTML = "";
+  Object.entries(entry.items).forEach(([cat, items])=>{
+    const catDiv = document.createElement("div");
+    catDiv.className = "dc-view-detail-cat";
+    const h = document.createElement("h3");
+    h.textContent = cat;
+    catDiv.appendChild(h);
+    items.forEach(it=>{
+      const row = document.createElement("div");
+      row.className = "dc-view-detail-item" + (it.checked ? " checked-item" : "");
+      row.innerHTML = `<span class="vname">${it.checked?'✓':'○'} ${escapeHtml(it.name)}</span><span>${escapeHtml(it.qty)}</span>`;
+      catDiv.appendChild(row);
+    });
+    dcViewDetail.appendChild(catDiv);
+  });
+  dcViewOverlay.classList.add("show");
+}
+
+function dcLoadEntryIntoChecklist(id){
+  const entry = dcRegisterEntries.find(e=>e.id===id);
+  if(!entry){ showToast("Could not load this saved dispatch"); return; }
+  if(!dcState.variants[entry.variantKey]){
+    showToast("This dispatch was saved under a variant that no longer exists");
+    return;
+  }
+  if(!confirm(`Load "${entry.name}" into the working checklist? This will switch to ${entry.variantLabel} and overwrite its current checkmarks.`)){
+    return;
+  }
+  dcState.currentVariant = entry.variantKey;
+  dcState.clampMode = entry.clampMode;
+  Object.entries(entry.items).forEach(([cat, items])=>{
+    items.forEach(it=>{
+      dcState.checkedState[dcItemKey(cat, it.name)] = it.checked;
+    });
+  });
+  dcPersist();
+  dcBuildTabs();
+  dcRender();
+  dcViewOverlay.classList.remove("show");
+  dcRegisterOverlay.classList.remove("show");
+  showToast("Dispatch loaded");
+}
+
+function dcTriggerDownload(filename, content, mime){
+  const blob = new Blob([content], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+function dcSafeFileName(name){
+  return (name || "dispatch").replace(/[^a-z0-9\-_ ]/gi,"").trim().replace(/\s+/g,"-") || "dispatch";
+}
+function dcDownloadEntryJSON(entry){
+  dcTriggerDownload(`${dcSafeFileName(entry.name)}-checklist.json`, JSON.stringify(entry, null, 2), "application/json");
+}
+async function dcDownloadAllBackup(){
+  if(dcRegisterEntries.length === 0){ showToast("No saved dispatches to export yet"); return; }
+  const backup = {
+    type: "solar-dispatch-register-backup",
+    exportedAt: new Date().toISOString(),
+    entries: dcRegisterEntries,
+  };
+  dcTriggerDownload(`dispatch-register-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(backup, null, 2), "application/json");
+}
+async function dcImportBackupFile(file){
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try{
+      const data = JSON.parse(reader.result);
+      let entries = [];
+      if(data && data.type === "solar-dispatch-register-backup" && Array.isArray(data.entries)){
+        entries = data.entries;
+      } else if(data && data.id && data.items){
+        entries = [data];
+      } else {
+        showToast("This file doesn't look like a dispatch register backup");
+        return;
+      }
+      const existingIds = new Set(dcRegisterEntries.map(e=>e.id));
+      let added = 0;
+      entries.forEach(entry=>{
+        if(!entry || !entry.id) return;
+        let e = entry;
+        if(existingIds.has(e.id)){ e = {...entry, id: uid()}; }
+        dcRegisterEntries.unshift(e);
+        existingIds.add(e.id);
+        added++;
+      });
+      await dcSaveRegisterEntries();
+      dcRenderRegisterList();
+      showToast(`Imported ${added} dispatch${added===1?'':'es'}`);
+    }catch(e){
+      showToast("Could not read that file");
+    }
+  };
+  reader.onerror = () => showToast("Could not read the file");
+  reader.readAsText(file);
+}
+
+function dcLoadJsPDF(){
+  return new Promise((resolve,reject)=>{
+    if(window.jspdf){ resolve(); return; }
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = ()=>resolve();
+    s.onerror = ()=>reject(new Error("Failed to load PDF library"));
+    document.head.appendChild(s);
+  });
+}
+async function dcDownloadEntryPDF(entry){
+  try{
+    await dcLoadJsPDF();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit:"mm", format:"a4" });
+
+    // ---- theme (mirrors the app's own palette) ----
+    const ink=[31,58,95], inkSoft=[60,86,120], amber=[201,134,31], amberSoft=[240,221,179],
+          ok=[62,107,79], charcoal=[43,43,38],
+          white=[255,255,255], grayLine=[214,208,188], zebra=[250,248,241], muted=[142,138,118];
+
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const marginX = 15;
+    const contentW = pageW - marginX*2;
+    const bottomLimit = pageH - 20;
+
+    const done = entry.total>0 && entry.checked===entry.total;
+    const clampLabel = entry.clampMode==='j' ? 'J-Clamp' : 'Mid + End Clamp';
+    let y = 0;
+
+    function frame(){
+      doc.setDrawColor(...grayLine); doc.setLineWidth(0.3);
+      doc.rect(6,6,pageW-12,pageH-12);
+    }
+
+    function mainHeader(){
+      frame();
+      doc.setFillColor(...ink);
+      doc.rect(6,6,pageW-12,24,'F');
+      doc.setTextColor(...white);
+      doc.setFont("helvetica","bold"); doc.setFontSize(17);
+      doc.text("SOLAR DISPATCH CHECKLIST", marginX, 18);
+      doc.setFont("helvetica","normal"); doc.setFontSize(9);
+      doc.setTextColor(214,222,235);
+      doc.text("Pre-Dispatch Inspection Record", marginX, 24.5);
+
+      const pillLabel = done ? "CLEARED FOR DISPATCH" : `${entry.checked} / ${entry.total} VERIFIED`;
+      const pillColor = done ? ok : amber;
+      doc.setFont("helvetica","bold"); doc.setFontSize(9);
+      const pillW = doc.getTextWidth(pillLabel)+10;
+      doc.setFillColor(...pillColor);
+      doc.roundedRect(pageW-marginX-pillW, 10.5, pillW, 8, 4,4,'F');
+      doc.setTextColor(...white);
+      doc.text(pillLabel, pageW-marginX-pillW/2, 15.7, {align:"center"});
+
+      y = 36;
+      // meta card
+      doc.setFillColor(253,251,246);
+      doc.setDrawColor(...grayLine); doc.setLineWidth(0.25);
+      doc.roundedRect(marginX, y, contentW, 20, 1.5,1.5,'FD');
+      doc.setFillColor(...amber);
+      doc.rect(marginX, y, 1.4, 20, 'F');
+
+      const col1 = marginX+6, col2 = marginX+contentW/2+2;
+      doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(...muted);
+      doc.text("DISPATCH NAME", col1, y+6);
+      doc.text("VARIANT", col2, y+6);
+      doc.text("CLAMP SET", col1, y+14.5);
+      doc.text("SAVED", col2, y+14.5);
+      doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(...charcoal);
+      doc.text(String(entry.name), col1, y+10.5);
+      doc.text(String(entry.variantLabel), col2, y+10.5);
+      doc.setFontSize(9.5);
+      doc.text(clampLabel, col1, y+18.5);
+      doc.text(dcFormatDate(entry.timestamp), col2, y+18.5);
+
+      y += 20;
+      // progress bar
+      const pct = entry.total>0 ? entry.checked/entry.total : 0;
+      const barY = y+6, barH = 3, barX = marginX, barW = contentW;
+      doc.setFillColor(...grayLine);
+      doc.roundedRect(barX, barY, barW, barH, 1.5,1.5,'F');
+      if(pct>0){
+        doc.setFillColor(...(done?ok:amber));
+        doc.roundedRect(barX, barY, Math.max(barW*pct,3), barH, 1.5,1.5,'F');
+      }
+      y = barY + barH + 8;
+      doc.setTextColor(...charcoal);
+    }
+
+    function continuationHeader(){
+      frame();
+      doc.setFillColor(...ink);
+      doc.rect(6,6,pageW-12,12,'F');
+      doc.setTextColor(...white);
+      doc.setFont("helvetica","bold"); doc.setFontSize(10);
+      doc.text("SOLAR DISPATCH CHECKLIST", marginX, 13.5);
+      doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
+      doc.text(String(entry.name), pageW-marginX, 13.5, {align:"right"});
+      y = 20;
+      doc.setTextColor(...charcoal);
+    }
+
+    function ensureSpace(h){
+      if(y+h > bottomLimit){
+        doc.addPage();
+        continuationHeader();
+      }
+    }
+
+    function categoryHeader(cat, checkedCount, count){
+      ensureSpace(11);
+      doc.setFillColor(...amberSoft);
+      doc.roundedRect(marginX, y, contentW, 8, 1.5,1.5,'F');
+      doc.setFont("helvetica","bold"); doc.setFontSize(10);
+      doc.setTextColor(...ink);
+      doc.text(cat.toUpperCase(), marginX+4, y+5.4);
+      doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
+      doc.setTextColor(...inkSoft);
+      const label = `${checkedCount}/${count}`;
+      doc.text(label, marginX+contentW-4, y+5.4, {align:"right"});
+      y += 8 + 3;
+      doc.setTextColor(...charcoal);
+    }
+
+    function checkIcon(cx, cy, checked){
+      const r = 2.5;
+      if(checked){
+        doc.setFillColor(...ok);
+        doc.circle(cx, cy, r, 'F');
+        doc.setDrawColor(...white); doc.setLineWidth(0.7);
+        doc.line(cx-1.2, cy+0.1, cx-0.2, cy+1.2);
+        doc.line(cx-0.2, cy+1.2, cx+1.5, cy-1.1);
+      } else {
+        doc.setDrawColor(...grayLine); doc.setLineWidth(0.5);
+        doc.setFillColor(...white);
+        doc.circle(cx, cy, r, 'FD');
+      }
+    }
+
+    function itemRow(it, idx){
+      ensureSpace(7.2);
+      if(idx%2===1){
+        doc.setFillColor(...zebra);
+        doc.rect(marginX, y-5, contentW, 7, 'F');
+      }
+      checkIcon(marginX+4, y-1.2, it.checked);
+      doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+      const c = it.checked ? charcoal : [120,118,108];
+      doc.setTextColor(...c);
+      doc.text(String(it.name), marginX+10, y);
+      doc.setFont("helvetica","bold"); doc.setFontSize(9);
+      doc.setTextColor(...inkSoft);
+      doc.text(String(it.qty), marginX+contentW-3, y, {align:"right"});
+      y += 7;
+      doc.setTextColor(...charcoal);
+    }
+
+    mainHeader();
+
+    Object.entries(entry.items).forEach(([cat, items])=>{
+      const catChecked = items.filter(i=>i.checked).length;
+      categoryHeader(cat, catChecked, items.length);
+      items.forEach((it, idx)=>itemRow(it, idx));
+      y += 3;
+    });
+
+    if(done){
+      ensureSpace(24);
+      y += 3;
+      const stampW = 78, stampH = 17;
+      const stampX = marginX + (contentW-stampW)/2;
+      doc.setDrawColor(...ok); doc.setLineWidth(0.9);
+      doc.roundedRect(stampX, y, stampW, stampH, 2,2);
+      doc.roundedRect(stampX+1.3, y+1.3, stampW-2.6, stampH-2.6, 1.5,1.5);
+      doc.setTextColor(...ok);
+      doc.setFont("helvetica","bold"); doc.setFontSize(11.5);
+      doc.text("CLEARED FOR DISPATCH", marginX+contentW/2, y+9.5, {align:"center"});
+      doc.setFont("helvetica","normal"); doc.setFontSize(7);
+      doc.text(dcFormatDate(entry.timestamp), marginX+contentW/2, y+14, {align:"center"});
+      doc.setTextColor(...charcoal);
+      y += stampH;
+    }
+
+    // footer on every page
+    const totalPages = doc.internal.getNumberOfPages();
+    for(let i=1;i<=totalPages;i++){
+      doc.setPage(i);
+      doc.setDrawColor(...grayLine); doc.setLineWidth(0.2);
+      doc.line(marginX, pageH-14, pageW-marginX, pageH-14);
+      doc.setFont("helvetica","normal"); doc.setFontSize(7.5);
+      doc.setTextColor(...muted);
+      doc.text(`Generated ${dcFormatDate(new Date().toISOString())}`, marginX, pageH-9);
+      doc.text(`Page ${i} of ${totalPages}`, pageW-marginX, pageH-9, {align:"right"});
+    }
+
+    doc.save(`${dcSafeFileName(entry.name)}-checklist.pdf`);
+  }catch(e){
+    showToast("Could not generate the PDF");
+  }
+}
+
+dcRegisterBtn.onclick = ()=>{
+  dcRegisterOverlay.classList.add("show");
+  dcRegisterNameInput.value = "";
+  dcRenderRegisterList();
+};
+dcRegisterCloseBtn.onclick = ()=> dcRegisterOverlay.classList.remove("show");
+dcRegisterOverlay.addEventListener("click", (e)=>{ if(e.target===dcRegisterOverlay) dcRegisterOverlay.classList.remove("show"); });
+
+dcRegisterSaveBtn.onclick = async ()=>{
+  const name = dcRegisterNameInput.value.trim();
+  if(!name){ showToast("Enter a name for this dispatch before saving"); return; }
+  const entry = await dcSaveCurrentAsRegisterEntry(name);
+  if(entry){
+    dcRegisterNameInput.value = "";
+    dcRenderRegisterList();
+    dcResetChecklistProgress();
+    showToast("Dispatch saved — checklist reset for the next one");
+  }
+};
+
+dcExportAllBtn.onclick = dcDownloadAllBackup;
+dcImportFileInput.onchange = (e)=>{
+  const file = e.target.files[0];
+  if(file) dcImportBackupFile(file);
+  dcImportFileInput.value = "";
+};
+
+dcViewCloseBtn.onclick = ()=> dcViewOverlay.classList.remove("show");
+dcViewOverlay.addEventListener("click", (e)=>{ if(e.target===dcViewOverlay) dcViewOverlay.classList.remove("show"); });
+dcViewLoadBtn.onclick = ()=>{ if(dcCurrentViewEntry) dcLoadEntryIntoChecklist(dcCurrentViewEntry.id); };
+dcViewPdfBtn.onclick = ()=>{ if(dcCurrentViewEntry) dcDownloadEntryPDF(dcCurrentViewEntry); };
+dcViewJsonBtn.onclick = ()=>{ if(dcCurrentViewEntry) dcDownloadEntryJSON(dcCurrentViewEntry); };
+
+// ---------- PANEL 3: REGISTER ----------
+let editingCustomerId = null;
+
+function populateSyncSelect(){
+  const sel = document.getElementById('r-sync-checklist');
+  if(!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">— none —</option>' +
+    dcRegisterEntries.map(e=>`<option value="${e.id}">${escapeHtml(e.name)} (${escapeHtml(e.variantLabel)})</option>`).join('');
+  if(dcRegisterEntries.some(e=>e.id===current)) sel.value = current;
+}
+
+function syncFromChecklist(){
+  const id = document.getElementById('r-sync-checklist').value;
+  if(!id) return;
+  const entry = dcRegisterEntries.find(e=>e.id===id);
+  if(!entry){ showToast('That saved checklist could not be found'); return; }
+  const v = dcState.variants[entry.variantKey];
+  if(!v){ showToast('That checklist variant no longer exists'); return; }
+  const sub = v.sub.toLowerCase();
+  const phase = sub.includes('three') ? 'Three Phase' : 'Single Phase';
+  const cable = sub.includes('la cable') ? 'With LA Cable' : 'Without LA Cable';
+  const clamp = entry.clampMode === 'j' ? 'J-Clamp' : 'Mid-End Clamp';
+
+  document.getElementById('r-watt').value = v.label;
+  document.getElementById('r-phase').value = phase;
+  document.getElementById('r-cable').value = cable;
+  document.getElementById('r-clamp').value = clamp;
+
+  const nameEl = document.getElementById('r-name');
+  if(!nameEl.value.trim()) nameEl.value = entry.name;
+
+  showToast('Setup synced from checklist');
+}
+
+async function addRegisterEntry(){
+  const name = document.getElementById('r-name').value.trim();
+  const location = document.getElementById('r-location').value.trim();
+  const watt = document.getElementById('r-watt').value;
+  const phase = document.getElementById('r-phase').value;
+  const cable = document.getElementById('r-cable').value;
+  const clamp = document.getElementById('r-clamp').value;
+  const pending = document.getElementById('r-pending').value.trim();
+  const syncId = document.getElementById('r-sync-checklist').value;
+
+  if(!name || !location){ showToast('Enter customer name and location'); return; }
+
+  if(editingCustomerId){
+    const c = customers.find(x=>x.id===editingCustomerId);
+    if(c){
+      c.name = name; c.location = location; c.watt = watt; c.phase = phase;
+      c.cable = cable; c.clamp = clamp; c.pending = pending;
+      if(syncId) c.checklistRef = syncId;
+    }
+    editingCustomerId = null;
+    document.getElementById('r-form-title').textContent = 'New register entry';
+    document.getElementById('r-save-btn').textContent = '+ Save entry';
+    document.getElementById('r-cancel-btn').style.display = 'none';
+    showToast('Entry updated');
+  } else {
+    customers.unshift({
+      id: uid(), name, location, watt, phase, cable, clamp, pending,
+      checklistRef: syncId || null,
+      status:'Pending', log:[], createdAt: todayStr()
+    });
+    showToast('Entry saved to register');
+  }
+
+  document.getElementById('r-name').value='';
+  document.getElementById('r-location').value='';
+  document.getElementById('r-pending').value='';
+  document.getElementById('r-sync-checklist').value='';
+
+  await saveCustomers();
+  renderRegister();
+  renderStatus();
+  switchTab('status');
+}
+
+function editCustomerEntry(id){
+  const c = customers.find(x=>x.id===id);
+  if(!c) return;
+  editingCustomerId = id;
+  document.getElementById('r-name').value = c.name;
+  document.getElementById('r-location').value = c.location;
+  document.getElementById('r-watt').value = c.watt;
+  document.getElementById('r-phase').value = c.phase;
+  document.getElementById('r-cable').value = c.cable;
+  document.getElementById('r-clamp').value = c.clamp;
+  document.getElementById('r-pending').value = c.pending || '';
+  document.getElementById('r-sync-checklist').value = '';
+  document.getElementById('r-form-title').textContent = 'Editing: ' + c.name;
+  document.getElementById('r-save-btn').textContent = '💾 Update entry';
+  document.getElementById('r-cancel-btn').style.display = 'inline-block';
+  switchTab('register');
+  document.getElementById('r-form-title').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function cancelCustomerEdit(){
+  editingCustomerId = null;
+  document.getElementById('r-name').value='';
+  document.getElementById('r-location').value='';
+  document.getElementById('r-pending').value='';
+  document.getElementById('r-sync-checklist').value='';
+  document.getElementById('r-form-title').textContent = 'New register entry';
+  document.getElementById('r-save-btn').textContent = '+ Save entry';
+  document.getElementById('r-cancel-btn').style.display = 'none';
+}
+
+async function deleteCustomerEntry(id){
+  const c = customers.find(x=>x.id===id);
+  if(!c) return;
+  if(!confirm(`Delete the register entry for "${c.name}"? This also removes it from Order Status. This cannot be undone.`)) return;
+  customers = customers.filter(x=>x.id!==id);
+  if(editingCustomerId===id) cancelCustomerEdit();
+  await saveCustomers();
+  renderRegister();
+  renderStatus();
+  showToast('Entry deleted');
+}
+
+function renderRegister(){
+  populateSyncSelect();
+  const tbody = document.getElementById('register-table');
+  tbody.innerHTML='';
+  document.getElementById('register-empty').style.display = customers.length ? 'none':'block';
+  customers.forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><b>${escapeHtml(c.name)}</b></td>
+      <td>${escapeHtml(c.location)}</td>
+      <td>${c.watt} · ${c.phase} · ${c.clamp}${c.cable==='With LA Cable' ? ' · LA cable' : ''}</td>
+      <td>${c.pending ? escapeHtml(c.pending) : '—'}</td>
+      <td>${statusPill(c.status)}</td>
+      <td>
+        <button class="btn small secondary" onclick="editCustomerEntry('${c.id}')">✎ Edit</button>
+        <button class="btn small secondary" onclick="deleteCustomerEntry('${c.id}')">🗑 Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- PANEL 4: STATUS ----------
+document.querySelectorAll('#status-filter button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#status-filter button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    statusFilter = btn.dataset.filter;
+    renderStatus();
+  });
+});
+
+function statusPill(status){
+  if(status==='Pending') return '<span class="pill pending">Pending</span>';
+  if(status==='In Progress') return '<span class="pill progress">In Progress</span>';
+  return '<span class="pill done">Completed</span>';
+}
+
+function renderStatus(){
+  const list = document.getElementById('status-list');
+  list.innerHTML='';
+  const filtered = statusFilter==='all' ? customers : customers.filter(c=>c.status===statusFilter);
+  document.getElementById('status-empty').style.display = filtered.length ? 'none':'block';
+
+  filtered.forEach(c=>{
+    const cls = c.status==='Pending' ? 'status-pending' : c.status==='In Progress' ? 'status-progress' : 'status-done';
+    const card = document.createElement('div');
+    card.className = 'order-card '+cls;
+    card.innerHTML = `
+      <div class="row1">
+        <div>
+          <div class="name">${escapeHtml(c.name)}</div>
+          <div class="loc">${escapeHtml(c.location)}</div>
+        </div>
+        <div class="actions-inline">
+          <select onchange="setStatus('${c.id}', this.value)">
+            <option value="Pending" ${c.status==='Pending'?'selected':''}>Pending</option>
+            <option value="In Progress" ${c.status==='In Progress'?'selected':''}>In Progress</option>
+            <option value="Completed" ${c.status==='Completed'?'selected':''}>Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="meta">
+        <b>Setup</b> ${c.watt} · ${c.phase} · ${c.clamp} · ${c.cable}<br>
+        <b>Pending</b> ${c.pending ? escapeHtml(c.pending) : 'None'}
+      </div>
+      <div class="log">
+        ${ (c.log||[]).map(l=>`<div class="log-entry"><span class="date">${l.date}</span><br>${escapeHtml(l.text)}</div>`).join('') || '<div class="log-entry" style="color:#a39d84; border-color:#e3dcc4;">No updates logged yet.</div>' }
+        <div class="addlog">
+          <input type="text" id="log-input-${c.id}" placeholder="Add a progress update...">
+          <button class="btn small" onclick="addLog('${c.id}')">Add</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+async function setStatus(id, status){
+  const c = customers.find(x=>x.id===id);
+  if(!c) return;
+  c.status = status;
+  await saveCustomers();
+  renderRegister();
+  renderStatus();
+  showToast('Status updated');
+}
+
+async function addLog(id){
+  const input = document.getElementById('log-input-'+id);
+  const text = input.value.trim();
+  if(!text) return;
+  const c = customers.find(x=>x.id===id);
+  if(!c) return;
+  if(!c.log) c.log=[];
+  c.log.unshift({text, date: todayStr()});
+  await saveCustomers();
+  renderStatus();
+  showToast('Update added');
+}
+
+// ---------- utils ----------
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+document.getElementById('datebox').innerHTML = 'Page No.: 01<br>Date: ' + todayStr();
+
+loadAll();
+</script>
+</body>
+</html>
